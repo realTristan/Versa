@@ -54,7 +54,9 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
         channel.create_webhook.return_value = types.SimpleNamespace(
             name="Versa-ABC", url="https://discord.com/api/webhooks/1/a"
         )
-        category = types.SimpleNamespace(name=core.CATEGORY_NAME, text_channels=[channel])
+        category = types.SimpleNamespace(
+            name=core.CATEGORY_NAME, text_channels=[channel], channels=[channel]
+        )
         author = mock.AsyncMock(spec=discord.Member, id=1)
         author.guild_permissions = discord.Permissions(manage_webhooks=manage_webhooks)
         author.display_avatar = types.SimpleNamespace(url="https://example.com/a.png")
@@ -69,6 +71,16 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             base64.b64decode(embed.fields[0].value), b"https://discord.com/api/webhooks/1/a"
         )
+
+    async def test_full_category(self):
+        ctx, channel = self.create_context(manage_webhooks=False)
+        [category] = ctx.guild.categories
+        category.text_channels = []
+        category.channels = [channel] * core.MAX_CATEGORY_CHANNELS
+
+        await core.Versa.key.callback(core.Versa(None), ctx)
+        ctx.guild.create_text_channel.assert_not_called()
+        self.assertIn("is full", ctx.send.call_args.args[0])
 
     async def test_two_keys_at_once_use_the_same_channel(self):
         ctx, channel = self.create_context(manage_webhooks=False)
@@ -110,6 +122,9 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
     def test_cooldown_message(self):
         error = commands.CommandOnCooldown(mock.Mock(), 12.3, commands.BucketType.member)
         self.assertIn("13 seconds", bot_main.get_error_message(error))
+
+        error = commands.CommandOnCooldown(mock.Mock(), 0.4, commands.BucketType.member)
+        self.assertIn("1 second ", bot_main.get_error_message(error))
 
     async def test_closed_dms(self):
         ctx, channel = self.create_context(manage_webhooks=False)

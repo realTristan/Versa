@@ -4,7 +4,7 @@ import threading
 import time
 from datetime import datetime
 
-from PySide6.QtCore import QDir, Signal
+from PySide6.QtCore import QDir, Qt, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox
 
@@ -86,6 +86,7 @@ class MainWindow(QMainWindow):
 
     def setup_inputs(self):
         self.discord_user_input.setText(load_discord_user(DATA_FILE))
+        self.ui.select_hash_type_1.view().setCursor(Qt.PointingHandCursor)
         self.show_running(False)
 
     def connect_menu(self):
@@ -266,8 +267,8 @@ class MainWindow(QMainWindow):
     def upload_logs(self, webhook: str, discord_user: str, path: str):
         user_name = safe_name(discord_user)
         date_time = time.strftime(DATE_TIME_FORMAT)
-        original_name = safe_name(os.path.basename(path))
-        upload_name = f"{user_name}_{date_time}_{original_name}"
+        original_name, extension = os.path.splitext(os.path.basename(path))
+        upload_name = f"{user_name}_{date_time}_{safe_name(original_name)}{extension}"
 
         embed = build_embed("Log Upload", f"**User:** {discord_user}", self.hwid)
 

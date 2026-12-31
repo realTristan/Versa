@@ -18,6 +18,9 @@ WEBHOOK_ID_LENGTH = 3
 # Discord's error code for a channel that can't have any more webhooks
 TOO_MANY_WEBHOOKS = 30007
 
+# Discord doesn't allow more channels than this in a category
+MAX_CATEGORY_CHANNELS = 50
+
 # How many keys a normal member can create
 MAX_KEYS = 3
 MAX_KEYS_SECONDS = 60
@@ -126,12 +129,15 @@ async def get_category(guild: discord.Guild):
 
 
 async def get_channel(guild: discord.Guild, user: discord.Member):
-    """Get the user's channel, or create a new one"""
+    """Get the user's channel, or create a new one. Returns None if the category is full"""
     category = await get_category(guild)
     channel = find_channel(category.text_channels, user.id)
 
     if channel is not None:
         return channel
+
+    if len(category.channels) >= MAX_CATEGORY_CHANNELS:
+        return None
 
     topic = f"Anti cheat logs of {user} ({user.id})"
     return await guild.create_text_channel(str(user), category=category, topic=topic)
@@ -172,6 +178,11 @@ class Versa(commands.Cog):
         """Create a vac key"""
         user = await self.get_key_owner(ctx, member)
         channel = await get_channel(ctx.guild, user)
+
+        if channel is None:
+            await ctx.send(f'The "{CATEGORY_NAME}" category is full, delete the old channels first')
+            return
+
         webhook = await self.create_webhook(ctx, channel)
 
         if webhook is None:

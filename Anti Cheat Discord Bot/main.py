@@ -12,7 +12,6 @@ ENV_FILE = os.path.join(BASE_DIR, ".env")
 
 COMMAND_PREFIX = "="
 STATUS = "=key / =key @user"
-IGNORED_ERRORS = (commands.CommandNotFound, commands.MissingPermissions)
 
 
 def create_intents():
@@ -37,7 +36,10 @@ def get_error_message(error):
         return "I could not find that user"
 
     if isinstance(error, commands.CommandOnCooldown):
-        return f"Wait {math.ceil(error.retry_after)} seconds before you create another key"
+        seconds = math.ceil(error.retry_after)
+        unit = "second" if seconds == 1 else "seconds"
+
+        return f"Wait {seconds} {unit} before you create another key"
 
     original_error = getattr(error, "original", None)
     if isinstance(original_error, discord.Forbidden):
@@ -68,7 +70,7 @@ class VersaBot(commands.Bot):
         await self.change_presence(activity=discord.Game(name=STATUS))
 
     async def on_command_error(self, ctx, error):
-        if isinstance(error, IGNORED_ERRORS):
+        if isinstance(error, commands.CommandNotFound):
             return
 
         message = get_error_message(error)

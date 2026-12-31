@@ -39,7 +39,6 @@ class UIFunctions:
         margins = [WINDOW_MARGIN] * 4
 
         self.showNormal()
-        self.resize(self.width() + 1, self.height() + 1)
         self.ui.appMargins.setContentsMargins(*margins)
         self.ui.maximizeRestoreAppBtn.setToolTip("Maximize")
         self.ui.maximizeRestoreAppBtn.setIcon(QIcon(MAXIMIZE_ICON))
@@ -91,23 +90,10 @@ class UIFunctions:
             if button.objectName() != selected_button:
                 button.setStyleSheet(UIFunctions.deselectMenu(button.styleSheet()))
 
-    # IMPORT THEMES FILES QSS/CSS
-    # ///////////////////////////////////////////////////////////////
-    def theme(self, path, use_custom_theme):
-        if not use_custom_theme:
-            return
-
-        with open(path) as file:
-            self.ui.styleSheet.setStyleSheet(file.read())
-
     # GUI DEFINITIONS
     # ///////////////////////////////////////////////////////////////
     def uiDefinitions(self):
-        if Settings.ENABLE_CUSTOM_TITLE_BAR:
-            UIFunctions.add_custom_title_bar(self)
-        else:
-            UIFunctions.hide_custom_title_bar(self)
-
+        UIFunctions.add_custom_title_bar(self)
         UIFunctions.add_shadow(self)
 
         self.sizegrip = QSizeGrip(self.ui.frame_size_grip)
@@ -142,13 +128,6 @@ class UIFunctions:
         self.top_grip = CustomGrip(self, Qt.TopEdge, True)
         self.bottom_grip = CustomGrip(self, Qt.BottomEdge, True)
 
-    def hide_custom_title_bar(self):
-        self.ui.appMargins.setContentsMargins(0, 0, 0, 0)
-        self.ui.minimizeAppBtn.hide()
-        self.ui.maximizeRestoreAppBtn.hide()
-        self.ui.closeAppBtn.hide()
-        self.ui.frame_size_grip.hide()
-
     def add_shadow(self):
         self.shadow = QGraphicsDropShadowEffect(self)
         self.shadow.setBlurRadius(SHADOW_RADIUS)
@@ -157,9 +136,6 @@ class UIFunctions:
         self.ui.bgApp.setGraphicsEffect(self.shadow)
 
     def resize_grips(self):
-        if not Settings.ENABLE_CUSTOM_TITLE_BAR:
-            return
-
         width = self.width()
         height = self.height()
 
