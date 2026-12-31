@@ -371,6 +371,18 @@ class ClickTimingTests(unittest.TestCase):
         self.assertIn("every 100 milliseconds", self.find_macro([0.1] * 60))
         self.assertIn("30 clicks per second", self.find_macro([0.03, 0.036] * 200))
 
+    def test_fifty_even_clicks_are_enough(self):
+        self.assertIsNone(self.find_macro([0.1] * 49))
+        self.assertIsNotNone(self.find_macro([0.1] * 50))
+
+    def test_fast_auto_clickers_are_not_seen_as_bounces(self):
+        for seed in range(50):
+            random_numbers = random.Random(seed)
+            intervals = [random_numbers.uniform(0.02, 0.0249) for _ in range(600)]
+
+            with self.subTest(seed=seed):
+                self.assertIn("clicks per second", self.find_macro(intervals))
+
     def test_two_buttons_are_separate(self):
         clicks = [("left", 0.1 * index) for index in range(30)]
         clicks += [("right", 0.1 * index) for index in range(30)]
@@ -587,6 +599,23 @@ class MainWindowTests(TemporaryFolderTestCase):
             before = self.window.geometry()
             getattr(grip, resize)(event)
             self.assertEqual(self.window.geometry(), before)
+
+    def test_restoring_does_not_change_the_size(self):
+        before = self.window.size()
+        self.window.ui.maximizeRestoreAppBtn.click()
+        self.window.ui.maximizeRestoreAppBtn.click()
+        self.assertEqual(self.window.size(), before)
+
+    def test_uploaded_logs_keep_their_extension(self):
+        """Discord names can have 32 characters"""
+        path = os.path.join(self.temp_dir, f"{'a' * 32}_2026.01.01_ABC.zip")
+        self.create_empty_file(path)
+        send_webhook = self.patch(main, "send_webhook")
+
+        self.window.upload_logs(WEBHOOK, "a" * 32, path)
+
+        [upload_name] = send_webhook.call_args.args[2]
+        self.assertTrue(upload_name.endswith(".zip"))
 
     def test_hash_type_is_required(self):
         self.window.select_file_to_hash()

@@ -6,8 +6,9 @@ as in Reborn, and the limits were picked to not accuse people who click fast.
 import statistics
 from collections import deque
 
-# Worn out mice click twice within a few milliseconds. No finger is this fast
-BOUNCE_SECONDS = 0.025
+# Worn out mice click twice within a few milliseconds. No finger is this fast. This has to be
+# at most half of the time between clicks at the limit below, or else fast macros are missed
+BOUNCE_SECONDS = 0.02
 
 # A longer pause than this starts over the comparison of the times
 MAX_PAUSE_SECONDS = 5
@@ -19,7 +20,9 @@ RATE_SECONDS = 5
 # How much the time between the clicks has to vary, compared to its average.
 # People are at 5% to 30%, trained drummers at around 2.5%
 MIN_VARIATION = 0.02
-INTERVAL_COUNT = 50
+
+# There are 49 times between 50 clicks
+INTERVAL_COUNT = 49
 
 
 class ClickTiming:

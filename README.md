@@ -7,7 +7,7 @@
 
 # About
 Versa is an anti cheat for online tournaments that sends its reports to a discord channel.
-- It logs key presses and mouse clicks, and warns the host about auto clickers: 25 clicks per second or more for 5 seconds, or 50 clicks with almost exactly the same time between them. It can't find an auto clicker that uses random delays.
+- It logs key presses and mouse clicks, and warns the host about auto clickers: 25 clicks per second or more for 5 seconds, or 50 clicks with almost exactly the same time between them. It can't find a slower one that uses random delays.
 - It takes screenshots and lists the programs that are running.
 - It comes with a discord bot that creates the VAC keys for the players.
 
@@ -35,7 +35,7 @@ If there's a VAC key, these are sent to its discord channel:
 - A warning when it finds an auto clicker
 - One last list of the running programs and the hash of the zip file after you press Stop, so that the host can check whether someone edited it
 
-The key and mouse logs are never sent on their own. The host can ask for the zip file, which you can send with the Upload Logs button.
+The key and mouse logs are never sent on their own. The host can ask for the zip file, which you can send with the Upload Logs button. Discord only takes small files (about 10 MB), and the zip has every screenshot in it, so send a bigger one to the host another way.
 
 ### Give it to your players
 There's no download, so build it yourself. Run `python setup.py build` on Windows, zip the folder that it creates in `build`, and send it to your players. The bot only sends them their VAC key.

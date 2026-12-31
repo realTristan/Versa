@@ -3,7 +3,7 @@ from cx_Freeze import Executable, setup
 ICON_PATH = "images/icon.ico"
 
 # ADD FILES
-files = ["images/", "themes/"]
+files = ["images/"]
 
 # MODULES THAT CX FREEZE CAN'T FIND ON ITS OWN
 includes = ["wmi", "pythoncom", "pynput.keyboard._win32", "pynput.mouse._win32"]
@@ -15,7 +15,7 @@ target = Executable(script="main.py", base="gui", icon=ICON_PATH)
 # SETUP CX FREEZE
 setup(
     name="Versa Anti Cheat",
-    version="1.0",
+    version="1.0.1",
     description="Advanced Gaming Anti Cheat",
     author="Versa Programs",
     options={"build_exe": {"include_files": files, "includes": includes}},
