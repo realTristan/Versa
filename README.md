@@ -1,25 +1,21 @@
 # Versa Anti Cheat ![Stars](https://img.shields.io/github/stars/realTristan/Versa?color=brightgreen) ![Watchers](https://img.shields.io/github/watchers/realTristan/Versa?label=Watchers)
 
 # Warnings
-- This was one of my first projects when learning Python. There are many security vulnerabilities which I am working out in my new anti-cheat: Reborn.
-- I do not recommend using anything from this repository in competitive tournaments. 
-- This is one of the first versions of Versa. This codebase is outdated from the actual released versions.
-- Also check out Reborn which is made in Rust for WAY more security.
+- This was one of my first Python projects, and it has security problems that I fixed by starting over: [Reborn](https://github.com/realTristan/Reborn) is the new version, written in Rust. Use that one instead.
+- Don't use Versa for a competitive tournament.
+- This is one of the first versions, so it's older than the ones that were released.
 
 # About
-Versa Anti Cheat is an advanced gaming anti cheat that makes your life easier by integrating discord webhooks into the program. 
-   - The program logs key and mouse clicks, and warns the host about auto clickers: 25 clicks per second or more for 5 seconds, or 50 clicks with almost exactly the same time between them. It can't find an auto clicker that uses random delays.
-   - It takes screenshots and lists all running programs on the user's computer and sends them to a discord channel of your choosing!
-   
-Versa Anti Cheat also comes with a discord bot to help create VAC Keys more efficiently!
+Versa is an anti cheat for online tournaments that sends its reports to a discord channel.
+- It logs key presses and mouse clicks, and warns the host about auto clickers: 25 clicks per second or more for 5 seconds, or 50 clicks with almost exactly the same time between them. It can't find an auto clicker that uses random delays.
+- It takes screenshots and lists the programs that are running.
+- It comes with a discord bot that creates the VAC keys for the players.
 
 BIG THANKS to Wanderson for the free to use ui components (https://www.youtube.com/channel/UCy1fv5dh3wQEem1nFAUBJzw)
 
-![VAC5](https://user-images.githubusercontent.com/75189508/121789350-4274f100-cba3-11eb-8692-080de3d57df0.png)![VAC1](https://user-images.githubusercontent.com/75189508/121944647-dcae7380-cd20-11eb-952e-2584438fc987.png)
-![VAC1 5](https://user-images.githubusercontent.com/75189508/121944649-dd470a00-cd20-11eb-9a62-72fc17fc2800.png)
-![VAC2](https://user-images.githubusercontent.com/75189508/121789352-430d8780-cba3-11eb-8964-aaa8a6fbaccd.png)
-![VAC3](https://user-images.githubusercontent.com/75189508/121789353-430d8780-cba3-11eb-83a6-cb1230daef59.png)
-![image](https://user-images.githubusercontent.com/75189508/132435562-8e2726cc-7041-4632-9cdb-1002886757dd.png)
+![The home screen](.github/home.webp)
+![The anti cheat screen, where you enter your key and press Start](.github/anti-cheat.webp)
+![The settings, with the VAC key generator and the file hash checker](.github/settings.webp)
 
 # Setup
 ## Program
@@ -41,7 +37,8 @@ If there's a VAC key, these are sent to its discord channel:
 
 The key and mouse logs are never sent on their own. The host can ask for the zip file, which you can send with the Upload Logs button.
 
-To build the .exe, run `python setup.py build`. It will be in the build folder.
+### Give it to your players
+There's no download, so build it yourself. Run `python setup.py build` on Windows, zip the folder that it creates in `build`, and send it to your players. The bot only sends them their VAC key.
 
 ## Discord Bot
 1. Create a bot on the [discord developer portal](https://discord.com/developers/applications), and enable its Server Members and Message Content intents.
@@ -49,10 +46,14 @@ To build the .exe, run `python setup.py build`. It will be in the build folder.
 3. Install and start it:
 ```
 cd "Anti Cheat Discord Bot"
+python -m venv venv
+venv\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env
 python main.py
 ```
+On macOS and Linux, use `python3 -m venv venv`, `source venv/bin/activate` and `cp .env.example .env` instead.
+
 Paste the bot token into .env before you run main.py. Don't share or commit that file.
 
 Use `=key` to create a VAC key for yourself, or `=key @user` to create one for someone else (requires the Manage Webhooks permission). Everyone else can only create 3 keys a minute. A VAC key is a discord webhook URL in base64, so anyone who has it can send messages to that channel.
