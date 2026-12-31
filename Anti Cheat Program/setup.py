@@ -1,13 +1,15 @@
 from cx_Freeze import Executable, setup
 
+ICON_PATH = "images/icon.ico"
+
 # ADD FILES
-files = ["icon.ico", "data/", "images/", "themes/"]
+files = ["data/", "images/", "themes/"]
 
 # MODULES THAT CX FREEZE CAN'T FIND ON ITS OWN
 includes = ["wmi", "pythoncom", "pynput.keyboard._win32", "pynput.mouse._win32"]
 
 # TARGET
-target = Executable(script="main.py", base="gui", icon="icon.ico")
+target = Executable(script="main.py", base="gui", icon=ICON_PATH)
 
 
 # SETUP CX FREEZE

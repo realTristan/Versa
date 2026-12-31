@@ -22,7 +22,7 @@ from global_functions.webhooks import (
     encode_vac_key,
     send_webhook,
 )
-from modules import Settings, Ui_MainWindow, UIFunctions
+from modules import Ui_MainWindow, UIFunctions
 
 WINDOW_TITLE = "Versa AC - Advanced Gaming Anti Cheat"
 ICON_PATH = "images/icon.ico"
@@ -71,8 +71,6 @@ class MainWindow(QMainWindow):
     # SETUP
     # ///////////////////////////////////////////////////////////////
     def setup_window(self):
-        Settings.ENABLE_CUSTOM_TITLE_BAR = True
-
         self.setWindowTitle(WINDOW_TITLE)
         self.ui.titleRightInfo.setText(WINDOW_TITLE)
         UIFunctions.uiDefinitions(self)
@@ -98,7 +96,7 @@ class MainWindow(QMainWindow):
         self.show_running(False)
 
     def connect_menu(self):
-        self.ui.toggleButton.clicked.connect(lambda: UIFunctions.toggleMenu(self, True))
+        self.ui.toggleButton.clicked.connect(lambda: UIFunctions.toggleMenu(self))
 
         for button in self.get_menu_pages():
             button.clicked.connect(self.open_menu_page)

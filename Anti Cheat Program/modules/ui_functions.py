@@ -59,10 +59,7 @@ class UIFunctions:
 
     # TOGGLE MENU
     # ///////////////////////////////////////////////////////////////
-    def toggleMenu(self, enable):
-        if not enable:
-            return
-
+    def toggleMenu(self):
         width = self.ui.leftMenuBg.width()
 
         if width == CLOSED_MENU_WIDTH:
