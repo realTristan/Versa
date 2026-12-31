@@ -19,6 +19,10 @@ WEBHOOK_ID_LENGTH = 3
 # Discord's error code for a channel that can't have any more webhooks
 TOO_MANY_WEBHOOKS = 30007
 
+# How many keys a normal member can create
+MAX_KEYS = 3
+MAX_KEYS_SECONDS = 60
+
 
 # HELPERS
 # ///////////////////////////////////////////////////////////////
@@ -37,6 +41,14 @@ def find_channel(channels, user_id: int):
 def create_vac_key(webhook_url: str):
     """A VAC key is the base64 encoded webhook url"""
     return base64.b64encode(webhook_url.encode("ascii")).decode("ascii")
+
+
+def get_key_cooldown(ctx: commands.Context):
+    """Staff don't have a limit, because they create the keys for a whole tournament"""
+    if ctx.author.guild_permissions.manage_webhooks:
+        return None
+
+    return commands.Cooldown(MAX_KEYS, MAX_KEYS_SECONDS)
 
 
 def create_webhook_name():
@@ -153,8 +165,11 @@ class Versa(commands.Cog):
         await ctx.send(f"#{channel.name} has too many webhooks, delete the old ones first")
         return None
 
+    # Only one at a time, or else two of them could both create the same channel
     @commands.command()
     @commands.guild_only()
+    @commands.dynamic_cooldown(get_key_cooldown, commands.BucketType.member)
+    @commands.max_concurrency(1, commands.BucketType.guild, wait=True)
     async def key(self, ctx: commands.Context, *, member: str = ""):
         """Create a vac key"""
         user = await self.get_key_owner(ctx, member)

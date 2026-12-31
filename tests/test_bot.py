@@ -1,5 +1,6 @@
 """Tests for the discord bot. These don't connect to Discord."""
 
+import asyncio
 import base64
 import importlib.util
 import os
@@ -14,6 +15,8 @@ BOT_DIR = os.path.join(REPOSITORY_DIR, "Anti Cheat Discord Bot")
 sys.path.append(BOT_DIR)
 
 import discord
+from discord.ext import commands
+from discord.ext.commands.view import StringView
 
 from cogs import core
 
@@ -66,6 +69,47 @@ class BotTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             base64.b64decode(embed.fields[0].value), b"https://discord.com/api/webhooks/1/a"
         )
+
+    async def test_two_keys_at_once_use_the_same_channel(self):
+        ctx, channel = self.create_context(manage_webhooks=False)
+        author, guild = ctx.author, ctx.guild
+        [category] = guild.categories
+        category.text_channels.clear()
+
+        message = mock.AsyncMock(author=author, guild=guild, attachments=[])
+        message.created_at = discord.utils.utcnow()
+        message.edited_at = None
+
+        async def create_channel(*args, **kwargs):
+            await asyncio.sleep(0.01)
+            category.text_channels.append(channel)
+            return channel
+
+        guild.id = 5
+        guild.create_text_channel.side_effect = create_channel
+
+        async with bot_main.VersaBot() as bot:
+            await bot.setup_hook()
+            key = bot.get_command("key")
+            contexts = [
+                commands.Context(message=message, bot=bot, view=StringView(""), command=key)
+                for _ in range(2)
+            ]
+            await asyncio.gather(*[key.invoke(context) for context in contexts])
+
+        guild.create_text_channel.assert_awaited_once()
+        self.assertEqual(author.send.await_count, 2)
+
+    def test_only_staff_can_create_a_lot_of_keys(self):
+        staff, _ = self.create_context(manage_webhooks=True)
+        self.assertIsNone(core.get_key_cooldown(staff))
+
+        member, _ = self.create_context(manage_webhooks=False)
+        self.assertEqual(core.get_key_cooldown(member).rate, core.MAX_KEYS)
+
+    def test_cooldown_message(self):
+        error = commands.CommandOnCooldown(mock.Mock(), 12.3, commands.BucketType.member)
+        self.assertIn("13 seconds", bot_main.get_error_message(error))
 
     async def test_closed_dms(self):
         ctx, channel = self.create_context(manage_webhooks=False)

@@ -1,3 +1,4 @@
+import math
 import os
 import sys
 
@@ -34,6 +35,9 @@ def get_error_message(error):
 
     if isinstance(error, commands.MemberNotFound):
         return "I could not find that user"
+
+    if isinstance(error, commands.CommandOnCooldown):
+        return f"Wait {math.ceil(error.retry_after)} seconds before you create another key"
 
     original_error = getattr(error, "original", None)
     if isinstance(original_error, discord.Forbidden):
