@@ -1,130 +1,247 @@
-import base64, random, string, time, shutil, subprocess, os, wmi, platform, psutil, stat, pyautogui
+import contextlib, os, platform, re, secrets, shutil, stat, string, subprocess, sys, time
 from datetime import datetime
+import psutil
+
+GB = 1000000000
+
+
+# // Run a function and return "Unknown" when the value isn't available on this computer
+def value_or_unknown(func):
+    try:
+        return func()
+    except Exception:
+        return "Unknown"
+
+
+# // Initialize COM for the current thread, WMI needs this outside of the main thread
+@contextlib.contextmanager
+def com_initialized():
+    import pythoncom
+    pythoncom.CoInitialize()
+    try:
+        yield
+    finally:
+        pythoncom.CoUninitialize()
+
+
+# // Make the user's name safe to use in a file name
+def safe_name(name: str):
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", name).strip("._")[:40] or "user"
+
+
+# // Get the uuid from the output of "wmic csproduct get uuid"
+def parse_uuid(output: str):
+    match = re.search(r"\b[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\b", output)
+    return match.group(0).replace("-", "") if match else None
+
+
+# // Run a command and return its output, or None if it couldn't be run.
+# // wmic is no longer installed by default on newer versions of Windows 11
+def run_command(*args: str):
+    try:
+        result = subprocess.run(
+            args, capture_output=True, timeout=60,
+            encoding="oem" if sys.platform == "win32" else "utf-8", errors="replace",
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    # // wmic ends its lines with \r\r\n
+    output = result.stdout.replace("\r", "").strip()
+    return output if result.returncode == 0 and output else None
+
 
 class GlobalFunctions:
-    # // Variables from UIMainWindow class
-    def init(self, main):
-        self.discord_user = main.discord_user
-        self.folder_id = main.folder_id
-        self.hwid = main.hwid
-        self.text_cursor = main.cursor
-        return self
-        
-    # // Function to return hash results string
-    def hash_results(self, file: str, fileHash: str, enteredHash: str):
-        hashStatus = "Different" if fileHash != enteredHash else "Matching"
-        fileStatus = 'Edited' if fileHash != enteredHash else "Not Edited"
-        return f'Results:\n\nFile Name: {os.path.normpath(file)}\nFile Hash: {fileHash}\nEntered Hash: {enteredHash}\n\nHash Status: {hashStatus}\nFile Status: {fileStatus}'
-    
-    # // Check if spoofer active
-    def check_spoofer(self, hwid: str):
-        if '00000000' in hwid:
-            return 'HWID'
-        return "None"
-    
-    # // Function to get the user's hwid
-    def get_hwid(self):
-        return (subprocess.check_output('wmic csproduct get uuid').decode().split('\n')[1].strip()).replace("-", "")
-    
-    # // Function to generate a random string
-    def generate_random_string(self, length: int):
-        return "".join(random.choice(string.ascii_uppercase + string.digits) for _ in range(length))
+    def __init__(self, base_dir: str = "."):
+        self.base_dir = base_dir
 
-    # // Function to base64 encode a string
-    def base64_encode(self, s: str):
-        return base64.b64encode(s.encode('ascii')).decode('ascii')
-    
+    # // Set the variables used by every file in this session and create the log folder
+    def start_session(self, discord_user: str, hwid: str):
+        self.discord_user = discord_user
+        self.hwid = hwid
+        while True:
+            self.folder_id = f"{time.strftime('%Y.%m.%d')}_{self.generate_random_string(3)}"
+            self.folder = os.path.join(self.base_dir, self.folder_id)
+            try:
+                os.mkdir(self.folder)
+                break
+            except FileExistsError:
+                continue
+
+    # // Function to return hash results string
+    @staticmethod
+    def hash_results(file: str, file_hash: str, entered_hash: str):
+        entered_hash = entered_hash.strip()
+        if not entered_hash:
+            hash_status = file_status = "Not Compared (no hash entered)"
+        elif file_hash.lower() == entered_hash.lower():
+            hash_status, file_status = "Matching", "Not Edited"
+        else:
+            hash_status, file_status = "Different", "Edited"
+        return f'Results:\n\nFile Name: {os.path.normpath(file)}\nFile Hash: {file_hash}\nEntered Hash: {entered_hash}\n\nHash Status: {hash_status}\nFile Status: {file_status}'
+
+    # // Check if spoofer active
+    @staticmethod
+    def check_spoofer(hwid: str):
+        return "HWID" if "00000000" in hwid else "None"
+
+    # // Function to get the user's hwid
+    @staticmethod
+    def get_hwid():
+        hwid = parse_uuid(run_command("wmic", "csproduct", "get", "uuid") or "")
+        if hwid:
+            return hwid
+
+        # // Get the same value through WMI when wmic isn't installed
+        try:
+            import wmi
+            with com_initialized():
+                return parse_uuid(wmi.WMI().Win32_ComputerSystemProduct()[0].UUID) or "Unknown"
+        except Exception:
+            return "Unknown"
+
+    # // Function to generate a random string
+    @staticmethod
+    def generate_random_string(length: int):
+        return "".join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(length))
+
+    # // Path of the program list with the provided file code
+    def programs_file(self, file_id: str):
+        return os.path.join(self.folder, f"programs_{safe_name(self.discord_user)}_{file_id}.txt")
+
+    # // Generate a file code that isn't already used in this session
+    def new_file_id(self):
+        while True:
+            file_id = self.generate_random_string(3)
+            if not os.path.exists(self.programs_file(file_id)):
+                return file_id
+
     # // Create a new zip file with logs in it
     def create_zip_file(self):
-        zip_file = f"{self.discord_user}_{self.folder_id}"
-        shutil.make_archive(zip_file, 'zip', f"{self.folder_id}")
-        return zip_file
-        
-    # // Create Logs file
+        zip_file = os.path.join(self.base_dir, f"{safe_name(self.discord_user)}_{self.folder_id}")
+        return shutil.make_archive(zip_file, "zip", self.folder)
+
+    # // Create the key / mouse logs file
     def create_logs_file(self):
-        with open(f"{self.folder_id}/{time.strftime('%Y.%m.%d')}_logs.txt", 'w') as f:
-            creation_time = time.ctime(os.path.getctime(f"{self.folder_id}/{time.strftime('%Y.%m.%d')}_logs.txt"))
-            f.write(f"[Key / Mouse Logs]\n\nUser: {self.discord_user}\nUser ID: {self.hwid}\nFile Created: {creation_time}\n\n\n")
-    
+        log_file = os.path.join(self.folder, f"{time.strftime('%Y.%m.%d')}_logs.txt")
+        with open(log_file, "w", encoding="utf-8") as f:
+            f.write(f"[Key / Mouse Logs]\n\nUser: {self.discord_user}\nUser ID: {self.hwid}\nFile Created: {time.ctime()}\n\n\n")
+        return log_file
+
     # // Function to hash file data
-    def hash_file_data(self, file: str, hasher):
-        with open(file, 'rb') as f:
+    @staticmethod
+    def hash_file_data(file: str, hasher):
+        with open(file, "rb") as f:
             for byte_block in iter(lambda: f.read(65536), b""):
                 hasher.update(byte_block)
         return hasher.hexdigest()
-    
-    # // Creates new log file and screenshot
+
+    # // The information at the top of every program list
+    def file_header(self, file_id: str):
+        return f"[VAC User/File Information]\n\nUser: {self.discord_user}\nUser ID: {self.hwid}\nFile Code: {file_id}\n\nCurrent Time: {time.ctime()} | {datetime.now()}\n\n\n"
+
+    # // Mark a finished file as read only
+    @staticmethod
+    def lock_file(file: str):
+        os.chmod(file, stat.S_IREAD)
+
+    # // Creates a new program list and screenshot, returns the path of both
     def create_new_log_files(self, file_id: str):
-        file_name: str = time.strftime("%Y.%m.%d.%H.%M") + f"_{file_id}"
-        log_file = f"{self.folder_id}/programs_{self.discord_user}_{file_id}.txt"
-        
-        # // Create new file
-        with open(log_file,'w') as f:
-            f.write(f'[VAC User/File Information]\n\nUser: {self.discord_user}\nUser ID: {self.hwid}\nFile Code: {file_id}\n\nCreated: {time.ctime(os.path.getctime(log_file))}\nFile Modified: {time.ctime(os.path.getmtime(log_file))}\nCurrent Time: {time.ctime()} | {datetime.now()}\n\n\n[Process List]\n' + '-'*14 + '\n\n' + os.popen(f'wmic process list brief').read() + '\n\n\n[Process Executable Path List]\n' + '-'*31 + '\n\n' + os.popen(f'wmic process get Description,ProcessID,ExecutablePath').read() + '\n\n\n[Process Service List]\n' + '-'*22 + '\n\n' + os.popen(f'wmic service list brief').read())
-        
-        # // Lock the file
-        os.chmod(log_file, stat.S_IWRITE)
-        os.chmod(log_file, stat.S_IXUSR) 
-        
+        from PIL import ImageGrab
+
+        # // Create the program list
+        log_file = self.programs_file(file_id)
+        with open(log_file, "w", encoding="utf-8") as f:
+            f.write(self.file_header(file_id))
+            for title, content in (
+                ("Process List", run_command("wmic", "process", "list", "brief") or self.process_list()),
+                ("Process Executable Path List", run_command("wmic", "process", "get", "Description,ProcessID,ExecutablePath") or self.process_paths()),
+                ("Process Service List", run_command("wmic", "service", "list", "brief") or self.service_list()),
+            ):
+                f.write(f"[{title}]\n{'-' * (len(title) + 2)}\n\n{content}\n\n\n")
+        self.lock_file(log_file)
+
         # // Create new Screenshot
-        pyautogui.screenshot().save(f"{self.folder_id}/{file_name}.png")
-        
-        # // Send Logs
-        self.text_cursor.insertText(f"\n[LOG] Image/File Saved {file_name} | {time.ctime()}\n")
-    
-    
-    # // Function to write detailed specs
-    def write_detailed_pc_specs(self, file: str, file_id: str):
-        with open(file,'w') as f:
-            f.write(f'[VAC User/File Information]\n\nUser: {self.discord_user}\nUser ID: {self.hwid}\nFile Code: {file_id}\n\nFile Created: {time.ctime(os.path.getctime(file))}\nFile Modified: {time.ctime(os.path.getmtime(file))}\nCurrent Time: {time.ctime()} | {datetime.now()}\n\n\n' +
-f'''
-[Computer Specs]
+        screenshot = os.path.join(self.folder, f"{time.strftime('%Y.%m.%d.%H.%M')}_{file_id}.png")
+        ImageGrab.grab().save(screenshot)
+        return log_file, screenshot
+
+    # // Same lists as above for computers without wmic
+    @staticmethod
+    def process_list():
+        return "\n".join(f"{proc.pid}  {value_or_unknown(proc.name)}" for proc in psutil.process_iter())
+
+    @staticmethod
+    def process_paths():
+        return "\n".join(f"{proc.pid}  {value_or_unknown(proc.name)}  {value_or_unknown(proc.exe)}" for proc in psutil.process_iter())
+
+    @staticmethod
+    def service_list():
+        return value_or_unknown(lambda: "\n".join(f"{s.name()}  {value_or_unknown(s.status)}" for s in psutil.win_service_iter()))
+
+    # // Function to get the detailed specs
+    def pc_specs(self):
+        import wmi
+        with com_initialized():
+            c = value_or_unknown(wmi.WMI)
+            os_name = value_or_unknown(lambda: c.Win32_OperatingSystem()[0].Name.split("|")[0])
+            cpu = value_or_unknown(lambda: c.Win32_Processor()[0].Name)
+            gpu = value_or_unknown(lambda: c.Win32_VideoController()[0].Name)
+            c = None  # // Has to be released before COM is uninitialized
+        ram = psutil.virtual_memory()
+        freq = value_or_unknown(psutil.cpu_freq)
+        per_cpu = psutil.cpu_percent(interval=1, percpu=True)
+        return f'''[Computer Specs]
 ----------------
-OS Name: {wmi.WMI().Win32_OperatingSystem()[0].Name.encode('utf-8').split(b'|')[0].decode('utf-8')}
+OS Name: {os_name}
 Hardware ID: {self.hwid}
 Operating System Version: {platform.version()}
-CPU: {wmi.WMI().Win32_Processor()[0].Name}
-RAM: {float(wmi.WMI().Win32_OperatingSystem()[0].TotalVisibleMemorySize) / 1048576}GB
-Graphics Card: {wmi.WMI().Win32_VideoController()[0].Name}
-Total RAM Installed: {round(psutil.virtual_memory().total/1000000000, 2)}GB\n
-Available RAM: {round(psutil.virtual_memory().available/1000000000, 2)}GB
-Used RAM: {round(psutil.virtual_memory().used/1000000000, 2)}GB
-RAM Usage: {psutil.virtual_memory().percent}%
-Current CPU Utilization: {psutil.cpu_percent(interval=1)}
-Current Per-CPU Utilization: {psutil.cpu_percent(interval=1, percpu=True)}
-Current CPU Frequency: {psutil.cpu_freq().current}
-Min CPU Frequency: {psutil.cpu_freq().min}
-Max CPU Frequency: {psutil.cpu_freq().max}
+CPU: {cpu}
+Graphics Card: {gpu}
+Total RAM Installed: {round(ram.total / GB, 2)}GB
+Available RAM: {round(ram.available / GB, 2)}GB
+Used RAM: {round(ram.used / GB, 2)}GB
+RAM Usage: {ram.percent}%
+Current CPU Utilization: {round(sum(per_cpu) / max(len(per_cpu), 1), 1)}
+Current Per-CPU Utilization: {per_cpu}
+Current CPU Frequency: {value_or_unknown(lambda: freq.current)}
+Min CPU Frequency: {value_or_unknown(lambda: freq.min)}
+Max CPU Frequency: {value_or_unknown(lambda: freq.max)}
 Number of Physical Cores: {psutil.cpu_count(logical=False)}
 Number of Logical Cores: {psutil.cpu_count(logical=True)}
 Computer Network Name: {platform.node()}
 Machine Type: {platform.machine()}
 Processor Type: {platform.processor()}
 Platform Type: {platform.platform()}
-\n\n
-[Running Programs]
-------------------
-''')
-            
-        
-    # // Function to send logs from psutil library (it causes a lag spike)
-    def send_psutil_logs(self):
-        file_id = self.generate_random_string(3)
-        
-        # // Create the Spec File
-        log_file = f"{self.folder_id}/programs_{self.discord_user}_{file_id}.txt"
-        open(log_file, "w")
 
-        # // PC Specs
-        self.write_detailed_pc_specs(log_file, file_id)
-        with open(log_file, 'a') as a:
-            for proc_count, proc in enumerate(psutil.process_iter()):
-                try:
-                    a.write(f'\nProcess {proc_count}: {proc.name()}\nProcess ID: {proc.pid}\nProcess Status: {proc.status()}\nProcess Started: {time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(proc.create_time()))}\nFile Directory: {proc.cwd()}\nExecution Module: {proc.exe()}\n\n')
-                except Exception as err:
-                    a.write(f'\nProcess {proc_count}: {proc.name()}\nProcess ID: {proc.pid}\nProcess Status: {proc.status()}\nProcess Started: {time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(proc.create_time()))}\nError Code: {err}\n\n')
-            
-        # // Lock the file
-        os.chmod(log_file, stat.S_IWRITE)
-        os.chmod(log_file, stat.S_IXUSR)
-        return file_id
+
+'''
+
+    # // Details for a single process. Any of these can fail when the process
+    # // has closed or when we aren't allowed to read it
+    @staticmethod
+    def process_details(count: int, proc):
+        started = value_or_unknown(lambda: time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(proc.create_time())))
+        return (
+            f"\nProcess {count}: {value_or_unknown(proc.name)}\nProcess ID: {proc.pid}\n"
+            f"Process Status: {value_or_unknown(proc.status)}\nProcess Started: {started}\n"
+            f"File Directory: {value_or_unknown(proc.cwd)}\nExecution Module: {value_or_unknown(proc.exe)}\n\n"
+        )
+
+    # // Create the detailed logs from the psutil library. This takes a few
+    # // seconds, so don't call it from the UI thread
+    def create_psutil_logs(self):
+        log_file = self.programs_file(self.new_file_id())
+        with open(log_file, "w", encoding="utf-8") as f:
+            f.write(self.file_header(self.file_code(log_file)))
+            f.write(self.pc_specs())
+            f.write("[Running Programs]\n------------------\n")
+            for count, proc in enumerate(psutil.process_iter()):
+                f.write(self.process_details(count, proc))
+        self.lock_file(log_file)
+        return log_file
+
+    # // Get the file code from the path of a program list
+    @staticmethod
+    def file_code(log_file: str):
+        return os.path.splitext(log_file)[0].rsplit("_", 1)[1]

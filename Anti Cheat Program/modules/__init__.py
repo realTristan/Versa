@@ -1,8 +1,3 @@
-
-from PySide6.QtCore import *
-from PySide6.QtGui import *
-from PySide6.QtWidgets import *
-
 # GUI FILE
 from .ui_main import Ui_MainWindow
 
@@ -10,7 +5,7 @@ from .ui_main import Ui_MainWindow
 from .app_settings import Settings
 
 # IMPORT FUNCTIONS
-from .ui_functions import *
+from .ui_functions import UIFunctions
 
 # APP FUNCTIONS
-from .app_functions import *
+from .app_functions import AppFunctions

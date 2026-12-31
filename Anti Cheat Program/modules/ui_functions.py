@@ -1,14 +1,19 @@
 
-# MAIN FILE
+# IMPORTS
 # ///////////////////////////////////////////////////////////////
-from main import *
+from PySide6.QtCore import QEasingCurve, QEvent, QParallelAnimationGroup, QPropertyAnimation, Qt, QTimer
+from PySide6.QtGui import QColor, QIcon
+from PySide6.QtWidgets import QGraphicsDropShadowEffect, QPushButton, QSizeGrip
+from widgets import CustomGrip
+from .app_settings import Settings
 
 # GLOBALS
 # ///////////////////////////////////////////////////////////////
 GLOBAL_STATE = False
 GLOBAL_TITLE_BAR = True
 
-class UIFunctions(MainWindow):
+# Every function takes the main window as the first argument
+class UIFunctions:
     # MAXIMIZE/RESTORE
     # ///////////////////////////////////////////////////////////////
     def maximize_restore(self):
@@ -193,8 +198,8 @@ class UIFunctions(MainWindow):
     # ///////////////////////////////////////////////////////////////
     def theme(self, file, useCustomTheme):
         if useCustomTheme:
-            str = open(file, 'r').read()
-            self.ui.styleSheet.setStyleSheet(str)
+            with open(file, 'r') as f:
+                self.ui.styleSheet.setStyleSheet(f.read())
 
     # START - GUI DEFINITIONS
     # ///////////////////////////////////////////////////////////////
@@ -217,8 +222,8 @@ class UIFunctions(MainWindow):
                     UIFunctions.maximize_restore(self)
                 # MOVE WINDOW
                 if event.buttons() == Qt.LeftButton:
-                    self.move(self.pos() + event.globalPos() - self.dragPos)
-                    self.dragPos = event.globalPos()
+                    self.move(self.pos() + event.globalPosition().toPoint() - self.dragPos)
+                    self.dragPos = event.globalPosition().toPoint()
                     event.accept()
             self.ui.titleRightInfo.mouseMoveEvent = moveWindow
 
@@ -252,9 +257,6 @@ class UIFunctions(MainWindow):
 
         # MAXIMIZE/RESTORE
         self.ui.maximizeRestoreAppBtn.clicked.connect(lambda: UIFunctions.maximize_restore(self))
-
-        # CLOSE APPLICATION
-        
 
     def resize_grips(self):
         if Settings.ENABLE_CUSTOM_TITLE_BAR:

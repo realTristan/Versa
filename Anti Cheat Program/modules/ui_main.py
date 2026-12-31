@@ -1192,7 +1192,7 @@ class Ui_MainWindow(object):
 "\n"
 " | Consider Sharing it With Others to Help the Program Grow!\n"
 "\n"
-" | DO NOT Close The Program When it Stops Responding!\n"
+" | While Running, it Logs Key and Mouse Clicks, Running Programs and Screenshots\n"
 "\n"
 " | Press START to Begin the Program", None))
         self.open_log_folder_1.setText(QCoreApplication.translate("MainWindow", u"Upload Logs", None))

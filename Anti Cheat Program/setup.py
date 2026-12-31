@@ -1,16 +1,15 @@
-import sys
-import os
 from cx_Freeze import setup, Executable
-import shiboken6
-import shiboken2
 
 # ADD FILES
 files = ['icon.ico','data/', 'images/','themes/']
 
+# MODULES THAT CX FREEZE CAN'T FIND ON ITS OWN
+includes = ['wmi', 'pythoncom', 'pynput.keyboard._win32', 'pynput.mouse._win32']
+
 # TARGET
 target = Executable(
     script="main.py",
-    base="Win32GUI",
+    base="gui",
     icon="icon.ico"
 )
 
@@ -21,7 +20,7 @@ setup(
     version = "1.0",
     description = "Advanced Gaming Anti Cheat",
     author = "Versa Programs",
-    options = {'build_exe': {'include_files': files}},
+    options = {'build_exe': {'include_files': files, 'includes': includes}},
     executables = [target]
     
 )
