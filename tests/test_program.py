@@ -34,12 +34,14 @@ sys.modules["wmi"].WMI.side_effect = OSError("not on Windows")
 import psutil
 import requests
 from PIL import Image
+from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QApplication
 
 import main
 from global_functions import (
     click_timing,
     hashing,
+    input_logger,
     log_folder,
     monitor,
     storage,
@@ -158,8 +160,11 @@ class SystemInfoTests(TemporaryFolderTestCase):
         self.assertEqual(system_info.get_hwid(), "Unknown")
 
     def test_spoofer(self):
-        self.assertEqual(system_info.check_spoofer("0000000012"), "HWID")
         self.assertEqual(system_info.check_spoofer("12345678"), "None")
+
+        # A lot of normal motherboards have an ID like this too
+        reason = system_info.check_spoofer("00000000000000000000AC1F6B123456")
+        self.assertIn("normal for some motherboards", reason)
 
     def test_closed_process(self):
         process = mock.Mock(pid=5)
@@ -243,6 +248,26 @@ class LogFolderTests(TemporaryFolderTestCase):
         is_writable = os.stat(path).st_mode & 0o222
         self.assertFalse(is_writable)
 
+    def test_names_that_are_not_valid_text(self):
+        """Windows allows half of a surrogate pair in the name of a file"""
+        process = mock.Mock(pid=5)
+        process.name.return_value = "\ud800.exe"
+        process.create_time.return_value = 0
+        self.patch(psutil, "process_iter", return_value=[process])
+
+        path = self.folder.create_detailed_list("ABC")
+        self.assertGreater(os.path.getsize(path), 0)
+
+    def test_macros_are_saved(self):
+        self.folder.save_macro("first")
+        path = self.folder.save_macro("second")
+
+        with open(path, encoding="utf-8") as file:
+            lines = file.read().splitlines()
+
+        self.assertEqual(len(lines), 2)
+        self.assertTrue(lines[1].endswith("second"))
+
     def test_zip(self):
         self.folder.create_input_log()
         zip_path = self.folder.create_zip()
@@ -285,6 +310,37 @@ class InputLoggerTests(TemporaryFolderTestCase):
 
         self.assertEqual(len(lines), 1)
         self.assertIn("while running", lines[0])
+
+    def test_stopping_before_it_has_started(self):
+        """The user can press stop before the other thread has started the logger"""
+        self.input_logger.stop()
+        self.input_logger.start()
+        self.input_logger.on_press("after")
+
+        self.assertEqual(self.input_logger.listeners, [])
+        self.assertEqual(os.path.getsize(self.log_path), 0)
+
+    def test_waits_for_the_listeners(self):
+        """A listener that hasn't started yet ignores stop(), and would keep running"""
+        self.input_logger.start()
+
+        for listener in self.input_logger.listeners:
+            listener.wait.assert_called()
+
+    def test_uses_a_precise_clock(self):
+        """Until Python 3.13, time.monotonic() only changes every 15.625 ms on Windows"""
+        now = 0
+        self.patch(input_logger.time, "perf_counter", side_effect=lambda: now)
+        self.patch(input_logger.time, "monotonic", side_effect=lambda: now // 0.015625 * 0.015625)
+        self.input_logger.start()
+        self.addCleanup(self.input_logger.stop)
+
+        for _ in range(60):
+            now += 0.1
+            self.input_logger.on_click(1, 2, "left", True)
+
+        clicks = self.input_logger.take_clicks()
+        self.assertIsNotNone(click_timing.MacroDetector().find_macro(clicks))
 
     def test_clicks_are_counted_once(self):
         self.input_logger.start()
@@ -446,11 +502,74 @@ class MainWindowTests(TemporaryFolderTestCase):
         # The second check happens right after the first one, so it isn't reported again
         clicks = [("left", 0.1 * index) for index in range(60)]
         self.patch(anti_cheat.input_logger, "take_clicks", side_effect=[clicks[:55], clicks[55:]])
-        self.patch(anti_cheat.stop_event, "wait", side_effect=[False, False, True])
+        self.patch(anti_cheat.stop_event, "wait", side_effect=[False, True])
         anti_cheat.detect_macros()
 
         [report] = self.get_reports()
         self.assertIn("**Reason:** A click every 100 milliseconds", report)
+
+    def test_macro_right_before_stopping(self):
+        self.enter_user_and_key()
+        self.window.start()
+        self.wait_for(lambda: self.send_webhook.call_count >= 1)
+
+        clicks = [("left", 0.1 * index) for index in range(60)]
+        self.window.monitor.input_logger.clicks.extend(clicks)
+        self.window.stop()
+        self.wait_for(lambda: self.window.monitor is None)
+
+        reports = self.get_reports()
+        self.assertIn("Auto Clicker", "".join(reports[:-1]))
+        self.assertIn("Stopped VAC", reports[-1])
+
+    def test_no_screenshot_after_stopping(self):
+        self.enter_user_and_key()
+        anti_cheat = self.window.create_monitor(monitor.User("me", "HWID1"), WEBHOOK)
+        self.addCleanup(anti_cheat.input_logger.stop)
+
+        # The user presses stop while the list of programs is created
+        self.patch(
+            anti_cheat.folder,
+            "create_program_list",
+            side_effect=lambda _: anti_cheat.stop(),
+        )
+        anti_cheat.save_activity()
+
+        log_folder.take_screenshot.assert_not_called()
+        self.send_webhook.assert_not_called()
+
+    def test_failed_screenshots_still_send_the_programs(self):
+        """Windows doesn't allow screenshots while the computer is locked"""
+        log_folder.take_screenshot.side_effect = OSError("screen grab failed")
+        self.enter_user_and_key()
+        anti_cheat = self.window.create_monitor(monitor.User("me", "HWID1"), WEBHOOK)
+        self.addCleanup(anti_cheat.input_logger.stop)
+        anti_cheat.save_activity()
+
+        [report] = self.get_reports()
+        self.assertIn("**Screenshot:** Failed", report)
+        self.assertEqual(len(self.send_webhook.call_args.args[2]), 1)
+
+    def test_user_is_a_single_short_line(self):
+        self.window.discord_user_input.setPlainText(" me \n**Status:** fake " + "a" * 5000)
+        user = self.window.get_discord_user()
+
+        self.assertTrue(user.startswith("me **Status:** fake a"))
+        self.assertEqual(len(user), main.MAX_USER_LENGTH)
+
+    def test_resizing_does_not_move_the_other_side(self):
+        """A mouse event that didn't move can't change the size of the window"""
+        self.window.show()
+        event = mock.Mock()
+        event.pos.return_value = QPoint(0, 0)
+
+        for grip, resize in (
+            (self.window.top_grip, "resize_top"),
+            (self.window.left_grip, "resize_left"),
+        ):
+            before = self.window.geometry()
+            getattr(grip, resize)(event)
+            self.assertEqual(self.window.geometry(), before)
 
     def test_hash_type_is_required(self):
         self.window.select_file_to_hash()

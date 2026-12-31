@@ -27,6 +27,9 @@ from modules import Ui_MainWindow, UIFunctions
 WINDOW_TITLE = "Versa AC - Advanced Gaming Anti Cheat"
 ICON_PATH = "images/icon.ico"
 
+# Discord doesn't accept messages with a very long name in them
+MAX_USER_LENGTH = 100
+
 
 def run_in_background(function, *args):
     """Run a slow function without freezing the UI"""
@@ -162,11 +165,16 @@ class MainWindow(QMainWindow):
         self.ui.button_start_1.setEnabled(not running)
         self.ui.button_stop_1.setEnabled(running)
 
+    def get_discord_user(self):
+        """The discord user that was entered, as a single line"""
+        words = self.discord_user_input.toPlainText().split()
+        return " ".join(words)[:MAX_USER_LENGTH]
+
     def start(self):
         if self.monitor is not None:
             return
 
-        discord_user = self.discord_user_input.toPlainText().strip()
+        discord_user = self.get_discord_user()
         if not discord_user:
             self.log_message.emit("Enter Your Discord ID First\n")
             return
@@ -261,7 +269,7 @@ class MainWindow(QMainWindow):
         if path is None:
             return
 
-        discord_user = self.discord_user_input.toPlainText().strip()
+        discord_user = self.get_discord_user()
         run_in_background(self.upload_logs, webhook, discord_user, path)
 
     def upload_logs(self, webhook: str, discord_user: str, path: str):

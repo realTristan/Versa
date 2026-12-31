@@ -73,12 +73,13 @@ class CustomGrip(QWidget):
 
     # RESIZE THE WINDOW
     # ////////////////////////
+    # bottom() and right() are the last pixel inside of the window, so they're one too low
     def resize_top(self, event):
         window = self.window_widget
         height = max(window.minimumHeight(), window.height() - event.pos().y())
 
         geometry = window.geometry()
-        geometry.setTop(geometry.bottom() - height)
+        geometry.setTop(geometry.bottom() - height + 1)
         window.setGeometry(geometry)
         event.accept()
 
@@ -94,7 +95,7 @@ class CustomGrip(QWidget):
         width = max(window.minimumWidth(), window.width() - event.pos().x())
 
         geometry = window.geometry()
-        geometry.setLeft(geometry.right() - width)
+        geometry.setLeft(geometry.right() - width + 1)
         window.setGeometry(geometry)
         event.accept()
 

@@ -55,13 +55,14 @@ class Monitor:
         self.on_log = on_log
         self.on_finished = on_finished
         self.stop_event = threading.Event()
+        self.macro_thread = threading.Thread(target=self.detect_macros, daemon=True)
 
     def start(self):
         threading.Thread(target=self.run, daemon=True).start()
 
     def stop(self):
         """Stop the anti cheat. on_finished is called once the last report is sent"""
-        self.input_logger.running = False
+        self.input_logger.stop_logging()
         self.stop_event.set()
 
     def is_stopping(self):
@@ -74,6 +75,10 @@ class Monitor:
 
         self.stop_event.set()
         self.input_logger.stop()
+
+        # The last macro warning has to be saved before the zip is created
+        if self.macro_thread.is_alive():
+            self.macro_thread.join()
 
         self.run_step(self.send_stop_report, "Could Not Create the Final Report")
         self.on_finished()
@@ -88,7 +93,7 @@ class Monitor:
     def track(self):
         """Everything that happens between pressing start and stop"""
         self.input_logger.start()
-        threading.Thread(target=self.detect_macros, daemon=True).start()
+        self.macro_thread.start()
 
         self.send_start_report()
         self.save_activity_until_stopped()
@@ -108,15 +113,18 @@ class Monitor:
     def detect_macros(self):
         detector = MacroDetector()
         next_report = time.monotonic()
+        is_stopped = False
 
-        while not self.stop_event.wait(MACRO_CHECK_SECONDS):
+        # Check one more time after stop is pressed, for the clicks right before it
+        while not is_stopped:
+            is_stopped = self.stop_event.wait(MACRO_CHECK_SECONDS)
             reason = detector.find_macro(self.input_logger.take_clicks())
 
             if reason is None or time.monotonic() < next_report:
                 continue
 
             next_report = time.monotonic() + MACRO_REPORT_SECONDS
-            self.send_macro_report(reason)
+            self.report_macro(reason)
 
     # LOGS
     # ////////////////////////
@@ -171,8 +179,14 @@ class Monitor:
 
         self.send_report(LOG_TITLE, lines, files=[programs])
 
-    def send_macro_report(self, reason: str):
+    def report_macro(self, reason: str):
         self.warn(f"Macro Detected: {reason} | {time.ctime()}")
+
+        try:
+            self.folder.save_macro(reason)
+        except OSError as err:
+            self.warn(f"Macro Not Saved: {err}")
+
         self.send_report(MACRO_TITLE, ["**Type:** Auto Clicker", f"**Reason:** {reason}"])
 
     def save_activity(self):
@@ -181,10 +195,18 @@ class Monitor:
 
         try:
             programs = self.folder.create_program_list(file_code)
-            screenshot = self.folder.create_screenshot(file_code)
         except OSError as err:
-            # Windows doesn't allow screenshots while the computer is locked
-            self.warn(f"Image/File Not Saved: {err}")
+            self.warn(f"Programs Not Saved: {err}")
+            return
+
+        # The list can take a while. Don't take a screenshot if stop was pressed
+        if self.is_stopping():
+            return
+
+        screenshot = self.save_screenshot(file_code)
+        if screenshot is None:
+            lines = [f"**File Code:** {file_code}", "**Screenshot:** Failed"]
+            self.send_report(LOG_TITLE, lines, files=[programs])
             return
 
         self.log(f"Image/File Saved {os.path.basename(screenshot)} | {time.ctime()}")
@@ -194,3 +216,11 @@ class Monitor:
             files=[programs, screenshot],
             thumbnail=screenshot,
         )
+
+    def save_screenshot(self, file_code: str):
+        """Returns None if it failed. Windows doesn't allow it while the computer is locked"""
+        try:
+            return self.folder.create_screenshot(file_code)
+        except OSError as err:
+            self.warn(f"Image Not Saved: {err}")
+            return None

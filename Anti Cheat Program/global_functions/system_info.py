@@ -48,8 +48,9 @@ def get_hwid():
 
 
 def check_spoofer(hwid: str):
+    """Some spoofers fill the ID with zeros, but some manufacturers do too"""
     if SPOOFED_HWID in hwid:
-        return "HWID"
+        return "Maybe, the HWID has a lot of zeros. This is also normal for some motherboards"
 
     return "None"
 

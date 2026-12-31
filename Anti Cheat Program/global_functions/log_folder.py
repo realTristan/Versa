@@ -13,6 +13,8 @@ from .system_info import get_computer_specs, get_process_details, get_program_li
 CODE_CHARACTERS = string.ascii_uppercase + string.digits
 CODE_LENGTH = 3
 
+MACROS_FILE = "macros.txt"
+
 # Discord doesn't accept larger files, which a screenshot of a 4K monitor can be
 MAX_SCREENSHOT_SIZE = 8 * 1024 * 1024
 
@@ -35,6 +37,11 @@ def save_screenshot(image, path: str):
     while os.path.getsize(path) > MAX_SCREENSHOT_SIZE:
         image = image.reduce(2)
         image.save(path)
+
+
+def open_text_file(path: str, mode: str):
+    """The names of programs can have characters that aren't valid, so those are replaced"""
+    return open(path, mode, encoding="utf-8", errors="replace")
 
 
 def lock_file(path: str):
@@ -98,7 +105,7 @@ class LogFolder:
     def write_programs_file(self, file_code: str, *sections: str):
         path = self.get_programs_path(file_code)
 
-        with open(path, "w", encoding="utf-8") as file:
+        with open_text_file(path, "w") as file:
             file.write(self.get_file_header(file_code))
 
             for section in sections:
@@ -120,8 +127,17 @@ class LogFolder:
             f"File Created: {time.ctime()}",
         ]
 
-        with open(path, "w", encoding="utf-8") as file:
+        with open_text_file(path, "w") as file:
             file.write("\n".join(lines) + "\n\n\n")
+
+        return path
+
+    def save_macro(self, reason: str):
+        """Keep a copy of the warning, because it can't always be sent to discord"""
+        path = os.path.join(self.path, MACROS_FILE)
+
+        with open_text_file(path, "a") as file:
+            file.write(f"{time.ctime()}: {reason}\n")
 
         return path
 

@@ -11,7 +11,8 @@ class InputLogger:
     def __init__(self, log_path: str):
         # The button and time of the clicks that weren't checked yet
         self.clicks = deque()
-        self.running = False
+        self.is_started = False
+        self.is_stopped = False
 
         self.handler = logging.FileHandler(log_path, encoding="utf-8")
         self.handler.setFormatter(logging.Formatter("%(asctime)s: %(message)s"))
@@ -22,8 +23,16 @@ class InputLogger:
 
         self.listeners = []
 
+    @property
+    def running(self):
+        return self.is_started and not self.is_stopped
+
     def start(self):
-        self.running = True
+        """Does nothing if it was already stopped, because the user can press stop before this"""
+        if self.is_stopped:
+            return
+
+        self.is_started = True
         self.logger.addHandler(self.handler)
 
         self.listeners = [
@@ -34,8 +43,16 @@ class InputLogger:
         for listener in self.listeners:
             listener.start()
 
+        # A listener that isn't ready yet ignores stop(), and would run forever
+        for listener in self.listeners:
+            listener.wait()
+
+    def stop_logging(self):
+        """Ignore everything from now on. This doesn't wait for anything, unlike stop()"""
+        self.is_stopped = True
+
     def stop(self):
-        self.running = False
+        self.stop_logging()
 
         for listener in self.listeners:
             listener.stop()
@@ -52,7 +69,8 @@ class InputLogger:
         if not self.running or not pressed:
             return
 
-        self.clicks.append((button, time.monotonic()))
+        # Before Python 3.13, time.monotonic() isn't precise enough on Windows
+        self.clicks.append((button, time.perf_counter()))
         self.logger.info(f"Mouse Click (Position: {x}, {y}) : {button}")
 
     def take_clicks(self):
