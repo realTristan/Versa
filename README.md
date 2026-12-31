@@ -31,7 +31,15 @@ venv\Scripts\activate
 pip install -r requirements.txt
 python main.py
 ```
-Enter your VAC key and Discord ID, then press Start. Nothing is tracked before you press Start or after you press Stop. While it's running, every key you press and the position of every click are written to the logs on your computer, so don't type any passwords. The logs are saved in a new folder next to main.py, and are only sent to discord if there's a VAC key.
+Enter your VAC key and Discord ID, then press Start. Nothing is tracked before you press Start or after you press Stop. While it's running, every key you press and the position of every click are written to the logs on your computer, so don't type any passwords. The logs are saved in a new folder next to main.py, together with a zip file of it.
+
+If there's a VAC key, these are sent to its discord channel:
+- A list of the running programs and a screenshot, at most a minute apart
+- Your hardware ID, and information about your computer such as its name and graphics card
+- A warning when it finds an auto clicker
+- One last list of the running programs and the hash of the zip file after you press Stop, so that the host can check whether someone edited it
+
+The key and mouse logs are never sent on their own. The host can ask for the zip file, which you can send with the Upload Logs button.
 
 To build the .exe, run `python setup.py build`. It will be in the build folder.
 
@@ -47,7 +55,7 @@ python main.py
 ```
 Paste the bot token into .env before you run main.py. Don't share or commit that file.
 
-Use `=key` to create a VAC key for yourself, or `=key @user` to create one for someone else (requires the Manage Webhooks permission). A VAC key is a discord webhook URL in base64, so anyone who has it can send messages to that channel.
+Use `=key` to create a VAC key for yourself, or `=key @user` to create one for someone else (requires the Manage Webhooks permission). Everyone else can only create 3 keys a minute. A VAC key is a discord webhook URL in base64, so anyone who has it can send messages to that channel.
 
 ## Tests
 From the root of the repository, with the requirements of both installed:
