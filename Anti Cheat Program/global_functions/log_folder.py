@@ -13,6 +13,9 @@ from .system_info import get_computer_specs, get_process_details, get_program_li
 CODE_CHARACTERS = string.ascii_uppercase + string.digits
 CODE_LENGTH = 3
 
+# Discord doesn't accept larger files, which a screenshot of a 4K monitor can be
+MAX_SCREENSHOT_SIZE = 8 * 1024 * 1024
+
 
 def generate_code():
     characters = [secrets.choice(CODE_CHARACTERS) for _ in range(CODE_LENGTH)]
@@ -22,7 +25,16 @@ def generate_code():
 def take_screenshot(path: str):
     from PIL import ImageGrab
 
-    ImageGrab.grab().save(path)
+    save_screenshot(ImageGrab.grab(), path)
+
+
+def save_screenshot(image, path: str):
+    """Save the image, and make it smaller until Discord accepts it"""
+    image.save(path)
+
+    while os.path.getsize(path) > MAX_SCREENSHOT_SIZE:
+        image = image.reduce(2)
+        image.save(path)
 
 
 def lock_file(path: str):

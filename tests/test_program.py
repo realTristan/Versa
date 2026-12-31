@@ -11,6 +11,7 @@ import base64
 import hashlib
 import json
 import os
+import random
 import sys
 import tempfile
 import time
@@ -32,10 +33,20 @@ sys.modules["wmi"].WMI.side_effect = OSError("not on Windows")
 
 import psutil
 import requests
+from PIL import Image
 from PySide6.QtWidgets import QApplication
 
 import main
-from global_functions import hashing, log_folder, monitor, storage, system_info, webhooks, windows
+from global_functions import (
+    click_timing,
+    hashing,
+    log_folder,
+    monitor,
+    storage,
+    system_info,
+    webhooks,
+    windows,
+)
 from global_functions.input_logger import InputLogger
 from global_functions.webhooks import WebhookError, decode_vac_key, encode_vac_key
 
@@ -239,6 +250,16 @@ class LogFolderTests(TemporaryFolderTestCase):
         self.assertTrue(os.path.basename(zip_path).startswith("me_you_1_"))
         self.assertGreater(os.path.getsize(zip_path), 0)
 
+    def test_large_screenshots_are_made_smaller(self):
+        path = os.path.join(self.temp_dir, "a.png")
+        image = Image.effect_noise((400, 200), 100)
+        self.patch(log_folder, "MAX_SCREENSHOT_SIZE", 30_000)
+        log_folder.save_screenshot(image, path)
+
+        self.assertLessEqual(os.path.getsize(path), 30_000)
+        with Image.open(path) as saved:
+            self.assertEqual(saved.width, saved.height * 2)
+
     def test_file_codes_are_not_reused(self):
         open(self.folder.get_programs_path("AAA"), "w").close()
         self.patch(log_folder, "generate_code", side_effect=["AAA", "BBB"])
@@ -272,8 +293,50 @@ class InputLoggerTests(TemporaryFolderTestCase):
         self.input_logger.on_click(1, 2, "left", True)
         self.input_logger.on_click(1, 2, "left", False)
 
-        self.assertEqual(self.input_logger.take_click_count(), 1)
-        self.assertEqual(self.input_logger.take_click_count(), 0)
+        buttons = [button for button, _ in self.input_logger.take_clicks()]
+        self.assertEqual(buttons, ["left"])
+        self.assertEqual(self.input_logger.take_clicks(), [])
+
+
+class ClickTimingTests(unittest.TestCase):
+    def find_macro(self, intervals):
+        """Click after every interval and return what was found"""
+        clicks = []
+        click_time = 0
+
+        for interval in intervals:
+            click_time += interval
+            clicks.append(("left", click_time))
+
+        return click_timing.MacroDetector().find_macro(clicks)
+
+    def test_auto_clickers(self):
+        self.assertIn("every 100 milliseconds", self.find_macro([0.1] * 60))
+        self.assertIn("30 clicks per second", self.find_macro([0.03, 0.036] * 200))
+
+    def test_two_buttons_are_separate(self):
+        clicks = [("left", 0.1 * index) for index in range(30)]
+        clicks += [("right", 0.1 * index) for index in range(30)]
+
+        self.assertIsNone(click_timing.MacroDetector().find_macro(clicks))
+
+    def test_people_are_not_accused(self):
+        """Ten minutes of clicking at different speeds, with a mouse that bounces"""
+        for seed in range(100):
+            random_numbers = random.Random(seed)
+            average = 1 / random_numbers.uniform(1, 20)
+            variation = random_numbers.uniform(0.04, 0.35)
+            intervals = []
+
+            while len(intervals) < 600 / average:
+                interval = random_numbers.gauss(average, average * variation)
+                intervals.append(max(interval, average * 0.4))
+
+                if random_numbers.random() < 0.1:
+                    intervals.append(random_numbers.uniform(0.002, 0.02))
+
+            with self.subTest(seed=seed):
+                self.assertIsNone(self.find_macro(intervals))
 
 
 class MainWindowTests(TemporaryFolderTestCase):
@@ -380,15 +443,14 @@ class MainWindowTests(TemporaryFolderTestCase):
         user = monitor.User("me", "HWID1")
         anti_cheat = self.window.create_monitor(user, WEBHOOK)
         self.addCleanup(anti_cheat.input_logger.stop)
-        self.patch(monitor, "MACRO_CHECK_SECONDS", 0)
+        # The second check happens right after the first one, so it isn't reported again
+        clicks = [("left", 0.1 * index) for index in range(60)]
+        self.patch(anti_cheat.input_logger, "take_clicks", side_effect=[clicks[:55], clicks[55:]])
+        self.patch(anti_cheat.stop_event, "wait", side_effect=[False, False, True])
+        anti_cheat.detect_macros()
 
-        for clicks, expected_reports in ((15, 0), (16, 1)):
-            self.send_webhook.reset_mock()
-            self.patch(anti_cheat.stop_event, "wait", side_effect=[False, True])
-            anti_cheat.input_logger.click_count = clicks
-            anti_cheat.detect_macros()
-
-            self.assertEqual(self.send_webhook.call_count, expected_reports)
+        [report] = self.get_reports()
+        self.assertIn("**Reason:** A click every 100 milliseconds", report)
 
     def test_hash_type_is_required(self):
         self.window.select_file_to_hash()

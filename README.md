@@ -8,7 +8,7 @@
 
 # About
 Versa Anti Cheat is an advanced gaming anti cheat that makes your life easier by integrating discord webhooks into the program. 
-   - The program tracks key and mouse clicks to detect macros and auto clickers. 
+   - The program logs key and mouse clicks, and warns the host about auto clickers: 25 clicks per second or more for 5 seconds, or 50 clicks with almost exactly the same time between them. It can't find an auto clicker that uses random delays.
    - It takes screenshots and lists all running programs on the user's computer and sends them to a discord channel of your choosing!
    
 Versa Anti Cheat also comes with a discord bot to help create VAC Keys more efficiently!
@@ -31,7 +31,7 @@ venv\Scripts\activate
 pip install -r requirements.txt
 python main.py
 ```
-Enter your VAC key and Discord ID, then press Start. Nothing is tracked until you press Start or after you press Stop. The logs are saved in a new folder next to main.py, and are only sent to discord if there's a VAC key.
+Enter your VAC key and Discord ID, then press Start. Nothing is tracked before you press Start or after you press Stop. While it's running, every key you press and the position of every click are written to the logs on your computer, so don't type any passwords. The logs are saved in a new folder next to main.py, and are only sent to discord if there's a VAC key.
 
 To build the .exe, run `python setup.py build`. It will be in the build folder.
 

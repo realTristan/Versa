@@ -5,6 +5,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from .click_timing import MacroDetector
 from .hashing import HASH_TYPES, hash_file
 from .input_logger import InputLogger
 from .log_folder import LogFolder
@@ -12,9 +13,10 @@ from .storage import read_file
 from .system_info import check_spoofer
 from .webhooks import WebhookError, build_embed, send_webhook
 
-# How many clicks per second is considered an auto clicker
-MACRO_CLICKS_PER_SECOND = 15
 MACRO_CHECK_SECONDS = 1
+
+# Don't send the same warning over and over again
+MACRO_REPORT_SECONDS = 60
 
 # The programs and screenshot are saved at random times. These
 # are the longest times to wait before and after saving them
@@ -104,12 +106,17 @@ class Monitor:
         return self.stop_event.wait(seconds)
 
     def detect_macros(self):
-        """Not really that good, will be working on this in the future"""
-        while not self.stop_event.wait(MACRO_CHECK_SECONDS):
-            click_count = self.input_logger.take_click_count()
+        detector = MacroDetector()
+        next_report = time.monotonic()
 
-            if click_count > MACRO_CLICKS_PER_SECOND:
-                self.send_macro_report()
+        while not self.stop_event.wait(MACRO_CHECK_SECONDS):
+            reason = detector.find_macro(self.input_logger.take_clicks())
+
+            if reason is None or time.monotonic() < next_report:
+                continue
+
+            next_report = time.monotonic() + MACRO_REPORT_SECONDS
+            self.send_macro_report(reason)
 
     # LOGS
     # ////////////////////////
@@ -164,9 +171,9 @@ class Monitor:
 
         self.send_report(LOG_TITLE, lines, files=[programs])
 
-    def send_macro_report(self):
-        self.on_log(f"WARNING: Macro Detected {time.strftime('%Y.%m.%d.%H.%M.%S')}\n")
-        self.send_report(MACRO_TITLE, ["**Type:** Auto Clicker"])
+    def send_macro_report(self, reason: str):
+        self.warn(f"Macro Detected: {reason} | {time.ctime()}")
+        self.send_report(MACRO_TITLE, ["**Type:** Auto Clicker", f"**Reason:** {reason}"])
 
     def save_activity(self):
         """Save and send the running programs and a screenshot"""

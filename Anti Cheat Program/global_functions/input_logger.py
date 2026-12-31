@@ -1,4 +1,6 @@
 import logging
+import time
+from collections import deque
 
 from pynput import keyboard, mouse
 
@@ -7,7 +9,8 @@ class InputLogger:
     """Logs the key and mouse clicks to a file between start() and stop()"""
 
     def __init__(self, log_path: str):
-        self.click_count = 0
+        # The button and time of the clicks that weren't checked yet
+        self.clicks = deque()
         self.running = False
 
         self.handler = logging.FileHandler(log_path, encoding="utf-8")
@@ -49,12 +52,14 @@ class InputLogger:
         if not self.running or not pressed:
             return
 
-        self.click_count += 1
+        self.clicks.append((button, time.monotonic()))
         self.logger.info(f"Mouse Click (Position: {x}, {y}) : {button}")
 
-    def take_click_count(self):
-        """How many clicks there were since this was last called"""
-        click_count = self.click_count
-        self.click_count = 0
+    def take_clicks(self):
+        """The (button, time) of every click since this was last called"""
+        clicks = []
 
-        return click_count
+        while self.clicks:
+            clicks.append(self.clicks.popleft())
+
+        return clicks
