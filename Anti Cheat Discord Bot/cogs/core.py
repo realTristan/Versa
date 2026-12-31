@@ -11,7 +11,6 @@ ROLE_NAME = "Versa"
 
 EMBED_TITLE = "Versa Anti Cheat"
 EMBED_COLOR = 16711758
-DOWNLOAD_URL = "https://www.mediafire.com/file/75oymy90sydmipy/Versa_Anti_Cheat.zip/file"
 
 WEBHOOK_ID_CHARACTERS = string.ascii_uppercase + string.digits
 WEBHOOK_ID_LENGTH = 3
@@ -60,10 +59,9 @@ def create_webhook_name():
 
 # EMBEDS
 # ///////////////////////////////////////////////////////////////
-def create_embed(author: discord.Member, title: str, url: str | None = None):
+def create_embed(author: discord.Member, title: str):
     embed = discord.Embed(
         title=title,
-        url=url,
         color=EMBED_COLOR,
         timestamp=discord.utils.utcnow(),
     )
@@ -86,7 +84,7 @@ def create_channel_embed(author, channel, webhook: discord.Webhook, vac_key: str
 
 
 def create_user_embed(author, webhook: discord.Webhook, vac_key: str):
-    embed = create_embed(author, f"{EMBED_TITLE} [{webhook.name}]", DOWNLOAD_URL)
+    embed = create_embed(author, f"{EMBED_TITLE} [{webhook.name}]")
     embed.add_field(name="VAC Key", value=vac_key)
 
     return embed
