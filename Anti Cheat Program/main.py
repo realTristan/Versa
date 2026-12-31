@@ -1,325 +1,342 @@
-# IMPORT / GUI AND MODULES AND WIDGETS
-# ///////////////////////////////////////////////////////////////
-import base64, hashlib, json, os.path, threading, logging, random, time, os, sys
-from pynput import keyboard, mouse
-from shiboken6.Shiboken import *
-from global_functions import *
+import os
+import sys
+import threading
+import time
 from datetime import datetime
-from PyQt5.QtWidgets import *
-from PyQt5.QtCore import *
-from PyQt5.QtGui import *
-from modules import *
-from widgets import *
+
+from PySide6.QtCore import QDir, Signal
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox
+
+from global_functions.config import BASE_DIR, DATA_FILE, DATE_TIME_FORMAT
+from global_functions.hashing import HASH_TYPES, format_hash_results, hash_file
+from global_functions.input_logger import InputLogger
+from global_functions.log_folder import LogFolder
+from global_functions.monitor import Monitor, User
+from global_functions.storage import load_discord_user, read_file, safe_name, save_discord_user
+from global_functions.system_info import get_hwid
+from global_functions.webhooks import (
+    WebhookError,
+    build_embed,
+    decode_vac_key,
+    encode_vac_key,
+    send_webhook,
+)
+from modules import Ui_MainWindow, UIFunctions
+
+WINDOW_TITLE = "Versa AC - Advanced Gaming Anti Cheat"
+ICON_PATH = "images/icon.ico"
+
+# Discord doesn't accept messages with a very long name in them
+MAX_USER_LENGTH = 100
+
+
+def run_in_background(function, *args):
+    """Run a slow function without freezing the UI"""
+    threading.Thread(target=function, args=args, daemon=True).start()
+
 
 class MainWindow(QMainWindow):
+    # The anti cheat runs in other threads. Qt widgets can only be used from the
+    # main thread, so the threads send these signals to update the UI
+    log_message = Signal(str)
+    hash_result = Signal(str)
+    monitor_finished = Signal()
+
     def __init__(self):
-        QMainWindow.__init__(self)
+        super().__init__()
 
         # WIDGETS
         # ////////////////////////
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
-        self.widgets = self.ui
 
         # PRIMARY VARIABLES
         # ////////////////////
-        self.GlobalFunctions = GlobalFunctions()
-        self.folder_id = f"{time.strftime('%Y.%m.%d')}_{self.GlobalFunctions.generate_random_string(3)}" # Log Folder
-        self.startCheck = False # Checks whether the anti cheat has started
-        self.stopCheck = False # Check whether the anti cheast has stopped
-        self.click_counter = 0 # Checking how many clicks an user does (macro detection)
-        self.hwid = self.GlobalFunctions.get_hwid() # User Hardware ID
-        self.spoofer = self.GlobalFunctions.check_spoofer(self.hwid) # Check for spoofer
-        self.vac_key = False # Whether a vac key is present
-                    
+        self.monitor = None  # Only set while the anti cheat is running
+        self.closing = False  # Whether to close the program once the anti cheat has stopped
+        self.hwid = get_hwid()
+
+        self.vac_key_input = self.ui.enter_disc_webhook_1
+        self.discord_user_input = self.ui.enter_disc_webhook_2
+        self.webhook_input = self.ui.enter_disc_webhook_3
+        self.hash_input = self.ui.enter_hash_code_1
+
         # BEGINNING FUNCTIONS
         # //////////////////////////
-        with open("data/data.json", "r+") as f:
-            data=json.load(f)
-            self.widgets.enter_disc_webhook_2.setPlainText(QCoreApplication.translate("MainWindow", f"{data['id']}", None))
-
-        # // Create log folder
-        if not os.path.exists(self.folder_id):
-            os.mkdir(self.folder_id)
-
-        # // Logging
-        for handler in logging.root.handlers[:]:
-            logging.root.removeHandler(handler)
-        logging.basicConfig(filename=f"{self.folder_id}/{time.strftime('%Y.%m.%d')}_logs.txt", level=logging.INFO, format="%(asctime)s: %(message)s")
-
-
-        # SETTING UP APPLICATION
-        # ///////////////////////////////////////////////////////////////
-        Settings.ENABLE_CUSTOM_TITLE_BAR = True
-
-        # Window Title
-        self.setWindowTitle("Versa AC - Advanced Gaming Anti Cheat")
-        self.widgets.titleRightInfo.setText("Versa AC - Advanced Gaming Anti Cheat")
-        self.widgets.toggleButton.clicked.connect(lambda: UIFunctions.toggleMenu(self, True))
-        UIFunctions.uiDefinitions(self)
-
-        # Home Buttons
-        self.widgets.btn_home.clicked.connect(self.button_click)
-        self.widgets.btn_widgets.clicked.connect(self.button_click)
-        self.widgets.btn_new.clicked.connect(self.button_click)
-
-        # Start/Stop Buttons
-        self.cursor = QTextCursor(self.ui.ac_logs_1.document())
-        self.ui.button_start_1.clicked.connect(self.pre_start)
-        self.widgets.button_stop_1.clicked.connect(self.stop)
-
-        # Log Folder Dialog and Key Generator buttons
-        self.widgets.open_log_folder_1.clicked.connect(self.upload_logs_to_discord_dialog)
-        self.widgets.button_start_2.clicked.connect(self.key_generator)
-        self.widgets.ac_logs_1.setReadOnly(True)
-
-        # Hash Dialog and Exit Program Buttons
-        self.widgets.select_hash_file_1.clicked.connect(self.hash_dialog)
-        self.widgets.closeAppBtn.clicked.connect(self.exit_program)
-
-        # Widget and StyleSheet
-        self.widgets.stackedWidget.setCurrentWidget(self.widgets.home)
-        self.widgets.btn_home.setStyleSheet(UIFunctions.selectMenu(self.widgets.btn_home.styleSheet()))
-
-        # Show the UI
+        self.setup_window()
+        self.setup_inputs()
+        self.connect_menu()
+        self.connect_buttons()
+        self.connect_signals()
         self.show()
 
-    # // On Button Click
-    def button_click(self):
-        button = self.sender()
-        buttonName = button.objectName()
-        button_names = {
-            "btn_home": self.widgets.home,
-            "btn_widgets": self.widgets.anti_cheat_1,
-            "btn_new": self.widgets.new_page
-        }
-        # // Set the button style
-        self.widgets.stackedWidget.setCurrentWidget(button_names[buttonName])
-        UIFunctions.resetStyle(self, buttonName)
-        button.setStyleSheet(UIFunctions.selectMenu(button.styleSheet()))
+    # SETUP
+    # ///////////////////////////////////////////////////////////////
+    def setup_window(self):
+        self.setWindowTitle(WINDOW_TITLE)
+        self.ui.titleRightInfo.setText(WINDOW_TITLE)
+        UIFunctions.uiDefinitions(self)
 
-    # // Resize the UI Event
+        self.ui.stackedWidget.setCurrentWidget(self.ui.home)
+        self.ui.btn_home.setStyleSheet(UIFunctions.selectMenu(self.ui.btn_home.styleSheet()))
+
+    def setup_inputs(self):
+        inputs = [
+            self.vac_key_input,
+            self.discord_user_input,
+            self.webhook_input,
+            self.hash_input,
+        ]
+
+        # Show the text from the ui file as a hint instead of as real input
+        for field in inputs:
+            field.setPlaceholderText(field.toPlainText())
+            field.setPlainText("")
+
+        self.discord_user_input.setPlainText(load_discord_user(DATA_FILE))
+        self.ui.ac_logs_1.setReadOnly(True)
+        self.show_running(False)
+
+    def connect_menu(self):
+        self.ui.toggleButton.clicked.connect(lambda: UIFunctions.toggleMenu(self))
+
+        for button in self.get_menu_pages():
+            button.clicked.connect(self.open_menu_page)
+
+    def connect_buttons(self):
+        self.ui.button_start_1.clicked.connect(self.start)
+        self.ui.button_stop_1.clicked.connect(self.stop)
+        self.ui.open_log_folder_1.clicked.connect(self.select_logs_to_upload)
+        self.ui.button_start_2.clicked.connect(self.generate_vac_key)
+        self.ui.select_hash_file_1.clicked.connect(self.select_file_to_hash)
+        self.ui.closeAppBtn.clicked.connect(self.close)
+
+    def connect_signals(self):
+        self.log_message.connect(self.ui.ac_logs_1.appendPlainText)
+        self.hash_result.connect(self.ui.hash_file_result_1.setPlainText)
+        self.monitor_finished.connect(self.on_monitor_finished)
+
+    # MENU
+    # ///////////////////////////////////////////////////////////////
+    def get_menu_pages(self):
+        return {
+            self.ui.btn_home: self.ui.home,
+            self.ui.btn_widgets: self.ui.anti_cheat_1,
+            self.ui.btn_new: self.ui.new_page,
+        }
+
+    def open_menu_page(self):
+        button = self.sender()
+        page = self.get_menu_pages()[button]
+
+        self.ui.stackedWidget.setCurrentWidget(page)
+        UIFunctions.resetStyle(self, button.objectName())
+
+        # Reset the selected button too, so that the style isn't added twice
+        style = UIFunctions.deselectMenu(button.styleSheet())
+        button.setStyleSheet(UIFunctions.selectMenu(style))
+
+    # WINDOW EVENTS
+    # ///////////////////////////////////////////////////////////////
     def resizeEvent(self, _):
         UIFunctions.resize_grips(self)
 
-    # // Mouse Press Event
     def mousePressEvent(self, event):
-        try: self.dragPos = event.globalPos()
-        except Exception: pass
+        self.dragPos = event.globalPosition().toPoint()
 
-    # // Load the new discord user id
-    def load_new_discord_user(self):
-        with open("data/data.json", "r+") as f:
-            data = json.load(f)
-            data["id"] = self.discord_user
-            f.seek(0)
-            json.dump(data, f, indent=4)
-            f.truncate()
-    
-    # // Function to generate key
-    def key_generator(self):
-        self.widgets.enter_disc_webhook_3.setPlainText(self.GlobalFunctions.base64_encode(self.widgets.enter_disc_webhook_3.toPlainText()))
+    def closeEvent(self, event):
+        """
+        Called however the program is closed. If the anti cheat is running, stop
+        it and close once the last report is sent. Closing again skips the wait.
+        """
+        if self.monitor is None or self.closing:
+            event.accept()
+            return
 
-    # // Function to md5 hash dialog
-    def _hash_dialog(self, file: str, hasher):
-        enteredHash = self.widgets.enter_hash_code_1.toPlainText()
-        fileHash = self.GlobalFunctions.hash_file_data(file, hasher)
-        self.widgets.hash_file_result_1.setPlainText(self.GlobalFunctions.hash_results(file, fileHash, enteredHash))
+        event.ignore()
+        self.closing = True
+        self.log_message.emit("Sending the final report before closing. Close again to skip it.")
+        self.stop()
 
-    # // Function to return a dialog component
-    def create_dialog(self):
-        dialog = QFileDialog()
-        dialog.setFileMode(QFileDialog.AnyFile)
-        dialog.setFilter(QDir.Files)
-        return dialog
-        
-    # // Function to select hash through dialog
-    def hash_dialog(self):
-        dialog = self.create_dialog()
-        if dialog.exec():
-            file = dialog.selectedFiles()
-            hash_type_map = {
-                "MD5 Hash": hashlib.md5(),
-                "SHA-1 Hash": hashlib.sha1(),
-                "SHA-256 Hash": hashlib.sha256()}
-            hash_text: str = self.widgets.select_hash_type_1.currentText()
-            self._hash_dialog(file[0], hash_type_map[hash_text])
+    # ANTI CHEAT
+    # ///////////////////////////////////////////////////////////////
+    def show_running(self, running: bool):
+        self.ui.button_start_1.setEnabled(not running)
+        self.ui.button_stop_1.setEnabled(running)
 
-    # // Function to Upload logs to discord
-    def upload_logs_to_discord_dialog(self):
-        # // Get the webhook url
-        try: url = base64.b64decode(self.widgets.enter_disc_webhook_1.toPlainText())
-        except Exception:
-            return self.widgets.ac_logs_1.appendPlainText(f"This Feature Requires a VAC Key\n")
-        
-        # // If a vac_key is present
-        dialog = self.create_dialog()
-        if dialog.exec():
-            file = dialog.selectedFiles()
-            with open(file[0], 'rb') as f:
-                DiscordWebhooks.send(
-                    url = url, 
-                    files = {
-                        f"{self.discord_user}_{time.strftime('%Y.%m.%d.%H.%M')}_{file[0]}": f.read()
-                    }
-                )
-            self.cursor.insertText(f"\n[LOG] Uploaded Logs | " + time.ctime() + '\n')
-            
-    # // Function to send the anti cheat stoping webhook
-    def send_stop_webhook(self, file_code: str, zip_file: str):
-        zip_file = f"{zip_file}.zip"
-        
-        # // File Hashes
-        md5_hash = self.GlobalFunctions.hash_file_data(zip_file, hashlib.md5())
-        sha1_hash = self.GlobalFunctions.hash_file_data(zip_file, hashlib.sha1())
-        sha256_hash = self.GlobalFunctions.hash_file_data(zip_file, hashlib.sha256())
-        
-        # // Sending the webhook
-        if self.vac_key:
-            with open(f"{self.folder_id}/programs_{self.discord_user}_{file_code}.txt", "rb") as f:
-                DiscordWebhooks.send(
-                    url = self.webhook, 
-                    title = "Anti Cheat Log", 
-                    description = f'**User:** {self.discord_user}\n**Status:** Stopped VAC\n**File Code:** {file_code}\n\n**ZIP MD5 Hash:** {md5_hash}\n**ZIP SHA-1 Hash:** {sha1_hash}\n**ZIP SHA-256 Hash:** {sha256_hash}', 
-                    footer = self.hwid,
-                    files = {
-                        f"programs_{self.discord_user}_{file_code}.txt": f.read()
-                    }
-                )
-            
-    # // Stop the anti cheat
-    def stop(self):
-        if self.startCheck:
-            self.stopCheck = True
-            self.startCheck = False
-            self.widgets.ac_logs_1.appendPlainText(f"User: {self.discord_user}\nStopped: {time.ctime()} | {datetime.now()}\nUser ID: {self.hwid}\n")
-            file_code = self.GlobalFunctions.send_psutil_logs()
-            zip_file = self.GlobalFunctions.create_zip_file()
-            self.send_stop_webhook(file_code, zip_file)
-            
-    # // Function for when an user exits the program
-    def exit_program(self):
-        if self.stopCheck and not self.startCheck or not self.startCheck and not self.stopCheck:
-            return sys.exit(0)
-        
-        # // If currently running the anti-cheat
-        file_code = self.GlobalFunctions.send_psutil_logs()
-        zip_file = self.GlobalFunctions.create_zip_file()
-        self.send_stop_webhook(file_code, zip_file)
-        
-        # // Close the program
-        sys.exit(0)
+    def get_discord_user(self):
+        """The discord user that was entered, as a single line"""
+        words = self.discord_user_input.toPlainText().split()
+        return " ".join(words)[:MAX_USER_LENGTH]
 
-    # // Function to call before starting the anti cheat
-    def pre_start(self):
-        if not self.startCheck:
-            self.startCheck = True
-            self.stopCheck = False
-            self.discord_user = self.widgets.enter_disc_webhook_2.toPlainText()
-            
-            # // Initalize GlobalFunction's Variables
-            self.GlobalFunctions = self.GlobalFunctions.init(self)
-            
-            # // VAC Key Present Message
-            vac_key_message = f"VAC Key Loaded: \n{self.widgets.enter_disc_webhook_1.toPlainText()}\n"
-            
-            # // Get the webhook url for discord embeds
-            try: 
-                self.webhook = base64.b64decode(self.widgets.enter_disc_webhook_1.toPlainText())
-                self.vac_key = True
-            except Exception:
-                vac_key_message = "[WARNING] No VAC Key Loaded\n"
-            
-            # // Get the process file's code
-            file_code: str = self.GlobalFunctions.send_psutil_logs()
-            
-            # // Load new discord user id
-            self.load_new_discord_user()
-            
-            # // Send Start Message to logs
-            self.widgets.ac_logs_1.setPlainText(f"Logs\n\nUser: {self.discord_user}\nStarted: {time.ctime()}\nUser ID: {self.hwid}\n{vac_key_message}")
-
-            # // Discord Webhook
-            if self.vac_key:
-                with open(f'{self.folder_id}/programs_{self.discord_user}_{file_code}.txt', "rb") as f:
-                    DiscordWebhooks.send(
-                        url = self.webhook, 
-                        title = "Anti Cheat Log", 
-                        description = f'**User:** {self.discord_user}\n**Status:** Started VAC\n**Spoofer:** {self.spoofer}\n**File Code:** {file_code}',
-                        footer = self.hwid,
-                        files = {
-                            f"programs_{self.discord_user}_{file_code}.txt": f.read()
-                        }
-                    )
-        
-            # // Start Threads
-            threading.Thread(target=self.start, daemon=True).start()
-            threading.Thread(target=self.keyLogging, daemon=True).start()
-            threading.Thread(target=self.macroDetection, daemon=True).start()
-        
-    # // Function to start the anti cheat
     def start(self):
-        self.GlobalFunctions.create_logs_file()
-        while not self.stopCheck:
-            time.sleep(random.randint(0, 10))
-            
-            # // File/Screenshot creation
-            file_id = self.GlobalFunctions.generate_random_string(3)
-            self.GlobalFunctions.create_new_log_files(file_id)
-            
-            # // Discord Webhook
-            if self.vac_key:
-                with open(f"{self.folder_id}/programs_{self.discord_user}_{file_id}.txt", "rb") as f:
-                    DiscordWebhooks.send(
-                        url = self.webhook, 
-                        title = "Anti Cheat Log", 
-                        description = f'**User:**  {self.discord_user}\n**File Code:** {file_id}', 
-                        thumbnail=f"attachment://{self.folder_id}/{time.strftime('%Y.%m.%d.%H.%M')}_{file_id}.png",
-                        footer = self.hwid,
-                        files = {
-                            f"programs_{self.discord_user}_{file_id}.txt": f.read()
-                        }
-                    )
-            time.sleep(random.randint(0, 50))
+        if self.monitor is not None:
+            return
+
+        discord_user = self.get_discord_user()
+        if not discord_user:
+            self.log_message.emit("Enter Your Discord ID First\n")
+            return
+
+        user = User(discord_user, self.hwid)
+        webhook = decode_vac_key(self.vac_key_input.toPlainText())
+
+        try:
+            save_discord_user(DATA_FILE, discord_user)
+            self.monitor = self.create_monitor(user, webhook)
+        except OSError as err:
+            self.log_message.emit(f"[WARNING] Could Not Create the Log Files: {err}\n")
+            return
+
+        self.show_start_message(self.monitor)
+        self.show_running(True)
+        self.monitor.start()
+
+    def create_monitor(self, user: User, webhook: str | None):
+        folder = LogFolder(BASE_DIR, user.discord_user, user.hwid)
+        input_logger = InputLogger(folder.create_input_log())
+
+        return Monitor(
+            user,
+            webhook,
+            folder,
+            input_logger,
+            on_log=self.log_message.emit,
+            on_finished=self.monitor_finished.emit,
+        )
+
+    def show_start_message(self, monitor: Monitor):
+        if monitor.webhook is None:
+            vac_key_message = "[WARNING] No VAC Key Loaded, logs are only saved on this computer"
+        else:
+            vac_key_message = "VAC Key Loaded"
+
+        lines = [
+            "Logs",
+            "",
+            f"User: {monitor.user.discord_user}",
+            f"Started: {time.ctime()}",
+            f"User ID: {monitor.user.hwid}",
+            f"Log Folder: {monitor.folder.path}",
+            vac_key_message,
+            "",
+        ]
+        self.ui.ac_logs_1.setPlainText("\n".join(lines))
+
+    def stop(self):
+        if self.monitor is None or self.monitor.is_stopping():
+            return
+
+        self.monitor.stop()
+        self.ui.button_stop_1.setEnabled(False)
+
+        lines = [
+            f"User: {self.monitor.user.discord_user}",
+            f"Stopped: {time.ctime()} | {datetime.now()}",
+            f"User ID: {self.hwid}",
+            "",
+        ]
+        self.log_message.emit("\n".join(lines))
+
+    def on_monitor_finished(self):
+        self.monitor = None
+        self.show_running(False)
+
+        if self.closing:
+            self.close()
+
+    # UPLOAD LOGS
+    # ///////////////////////////////////////////////////////////////
+    def select_file(self, title: str):
+        """Returns None when the dialog is cancelled"""
+        dialog = QFileDialog(self, title)
+        dialog.setFileMode(QFileDialog.ExistingFile)
+        dialog.setFilter(QDir.Files)
+
+        if not dialog.exec():
+            return None
+
+        return dialog.selectedFiles()[0]
+
+    def select_logs_to_upload(self):
+        webhook = decode_vac_key(self.vac_key_input.toPlainText())
+        if webhook is None:
+            self.log_message.emit("This Feature Requires a VAC Key\n")
+            return
+
+        path = self.select_file("Upload Logs")
+        if path is None:
+            return
+
+        discord_user = self.get_discord_user()
+        run_in_background(self.upload_logs, webhook, discord_user, path)
+
+    def upload_logs(self, webhook: str, discord_user: str, path: str):
+        user_name = safe_name(discord_user)
+        date_time = time.strftime(DATE_TIME_FORMAT)
+        original_name = safe_name(os.path.basename(path))
+        upload_name = f"{user_name}_{date_time}_{original_name}"
+
+        embed = build_embed("Log Upload", f"**User:** {discord_user}", self.hwid)
+
+        try:
+            send_webhook(webhook, embed, {upload_name: read_file(path)})
+        except (OSError, WebhookError) as err:
+            self.log_message.emit(f"[WARNING] Logs Not Uploaded: {err}\n")
+            return
+
+        self.log_message.emit(f"[LOG] Uploaded Logs | {time.ctime()}\n")
+
+    # VAC KEY GENERATOR
+    # ///////////////////////////////////////////////////////////////
+    def generate_vac_key(self):
+        try:
+            vac_key = encode_vac_key(self.webhook_input.toPlainText())
+        except ValueError:
+            message = "Enter a Discord webhook URL (https://discord.com/api/webhooks/...)"
+            QMessageBox.warning(self, "VAC Key Generator", message)
+            return
+
+        self.webhook_input.setPlainText(vac_key)
+
+    # FILE HASHES
+    # ///////////////////////////////////////////////////////////////
+    def select_file_to_hash(self):
+        hash_type = self.ui.select_hash_type_1.currentText()
+        if hash_type not in HASH_TYPES:
+            self.hash_result.emit("Select a hash type first")
+            return
+
+        path = self.select_file("Select File")
+        if path is None:
+            return
+
+        self.hash_result.emit("Hashing file...")
+        entered_hash = self.hash_input.toPlainText()
+        run_in_background(self.show_file_hash, path, hash_type, entered_hash)
+
+    def show_file_hash(self, path: str, hash_type: str, entered_hash: str):
+        try:
+            file_hash = hash_file(path, hash_type)
+        except OSError as err:
+            self.hash_result.emit(f"Could not read the file: {err}")
+            return
+
+        self.hash_result.emit(format_hash_results(path, file_hash, entered_hash))
 
 
-    # KEY LOGGING / MACRO DETECTION
-    # /////////////////////////////
-    def on_press(self, key):
-        if self.startCheck:
-            logging.info(str(key))
+def main():
+    # The ui file loads the images from the current folder
+    os.chdir(BASE_DIR)
 
-    # // Click Logs
-    def on_click(self, x, y, button, pressed):
-        self.click_counter += 1
-        if self.startCheck and pressed:
-            logging.info('Mouse Click (Position: {0}, {1}) : {2}'.format(x, y, button))
-
-    # // Key Logs
-    def keyLogging(self):
-        if self.startCheck:
-            mouse.Listener(on_click=self.on_click).start()
-            keyboard.Listener(on_press=self.on_press).start()
-
-    # // Macro Detection (Not really that good, will be working on this in the future)
-    def macroDetection(self):
-        while not self.stopCheck:
-            time.sleep(1)
-            if self.click_counter > 15:
-                # // Send Macro Detection Webhook
-                if self.vac_key:
-                    DiscordWebhooks.send(
-                        url = self.webhook, 
-                        title = "Macro Detected", 
-                        description = f'**User:** {self.widgets.enter_disc_webhook_2.toPlainText()}\n**Type:** Auto Clicker', 
-                        footer = self.hwid
-                    )
-                self.widgets.ac_logs_1.appendPlainText(f"\nWARNING: Macro Detected " + (time.strftime("%Y.%m.%d.%H.%M.%S") + '\n'))
-            self.click_counter = 0
-
-# // Show Application
-if __name__ == "__main__":
     app = QApplication(sys.argv)
-    app.setWindowIcon(QIcon("images/icon.ico"))
-    window = MainWindow()
-    sys.exit(app.exec())
+    app.setWindowIcon(QIcon(ICON_PATH))
+
+    # Keep a reference to the window, or else it's deleted
+    window = MainWindow()  # noqa: F841
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

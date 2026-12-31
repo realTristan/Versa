@@ -1,37 +1,92 @@
+import math
+import os
+import sys
+
+import discord
 from discord.ext import commands
-import discord, os
+from dotenv import load_dotenv
 
-# // Bot Permissions
-client = commands.Bot(
-    command_prefix='=', 
-    intents=discord.Intents(
-        messages=True, 
-        guilds=True, 
-        members=True, 
-        presences=True
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+COGS_DIR = os.path.join(BASE_DIR, "cogs")
+ENV_FILE = os.path.join(BASE_DIR, ".env")
+
+COMMAND_PREFIX = "="
+STATUS = "=key / =key @user"
+IGNORED_ERRORS = (commands.CommandNotFound, commands.MissingPermissions)
+
+
+def create_intents():
+    """
+    The members and message content intents also have to be
+    enabled for the bot on the Discord developer portal.
+    """
+    return discord.Intents(
+        messages=True,
+        guilds=True,
+        members=True,
+        message_content=True,
     )
-)
-client.remove_command('help')
 
-# // Command Errors
-@client.event
-async def on_command_error(_, error):
-    if isinstance(error, commands.CommandNotFound):
-        return
-    if isinstance(error, commands.MissingPermissions):
-        return
-    raise error
 
-# // On Bot Ready
-@client.event
-async def on_ready():
-    print(f'Launched: {client.user.name} // {client.user.id}')
-    await client.change_presence(activity=discord.Game(name="=key / =key @user"))
+def get_error_message(error):
+    """The message for an error that was caused by the user, or None if it's a bug"""
+    if isinstance(error, commands.NoPrivateMessage):
+        return "This command only works in a server"
 
-# // Load cogs
-for filename in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cogs')):
-    if filename.endswith('.py'):
-        client.load_extension(f'cogs.{filename[:-3]}')
-        print(f'Loaded: cog.{filename[:-3]}')
+    if isinstance(error, commands.MemberNotFound):
+        return "I could not find that user"
 
-client.run('YOUR BOT TOKEN')
+    if isinstance(error, commands.CommandOnCooldown):
+        return f"Wait {math.ceil(error.retry_after)} seconds before you create another key"
+
+    original_error = getattr(error, "original", None)
+    if isinstance(original_error, discord.Forbidden):
+        return "I need the Manage Roles, Manage Channels and Manage Webhooks permissions"
+
+    return None
+
+
+class VersaBot(commands.Bot):
+    def __init__(self):
+        super().__init__(
+            command_prefix=COMMAND_PREFIX,
+            intents=create_intents(),
+            help_command=None,
+        )
+
+    async def setup_hook(self):
+        """Load the cogs"""
+        for filename in sorted(os.listdir(COGS_DIR)):
+            name, extension = os.path.splitext(filename)
+
+            if extension == ".py":
+                await self.load_extension(f"cogs.{name}")
+                print(f"Loaded: cog.{name}")
+
+    async def on_ready(self):
+        print(f"Launched: {self.user.name} // {self.user.id}")
+        await self.change_presence(activity=discord.Game(name=STATUS))
+
+    async def on_command_error(self, ctx, error):
+        if isinstance(error, IGNORED_ERRORS):
+            return
+
+        message = get_error_message(error)
+        if message is None:
+            raise error
+
+        await ctx.send(message)
+
+
+def main():
+    load_dotenv(ENV_FILE)
+    token = os.getenv("DISCORD_TOKEN")
+
+    if not token:
+        sys.exit("DISCORD_TOKEN is not set. Copy .env.example to .env and add your bot's token")
+
+    VersaBot().run(token)
+
+
+if __name__ == "__main__":
+    main()

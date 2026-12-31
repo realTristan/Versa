@@ -1,28 +1,34 @@
+from .app_settings import Settings, create_selected_menu_style
 
-# MAIN FILE
-# ///////////////////////////////////////////////////////////////
-from main import *
+BACKGROUND_COLOR = "#6272a4"
+SELECTED_COLOR = "#566388"
+LINK_COLOR = "#ff79c6"
 
-# WITH ACCESS TO MAIN WINDOW WIDGETS
-# ///////////////////////////////////////////////////////////////
-class AppFunctions(MainWindow):
+BACKGROUND_STYLE = f"background-color: {BACKGROUND_COLOR};"
+SCROLL_BAR_STYLE = f"""
+    QScrollBar:vertical {{ background: {BACKGROUND_COLOR}; }}
+    QScrollBar:horizontal {{ background: {BACKGROUND_COLOR}; }}
+"""
+
+
+class AppFunctions:
     def setThemeHack(self):
-        Settings.BTN_LEFT_BOX_COLOR = "background-color: #495474;"
-        Settings.BTN_RIGHT_BOX_COLOR = "background-color: #495474;"
-        Settings.MENU_SELECTED_STYLESHEET = MENU_SELECTED_STYLESHEET = """
-        border-left: 22px solid qlineargradient(spread:pad, x1:0.034, y1:0, x2:0.216, y2:0, stop:0.499 rgba(255, 0, 78, 255), stop:0.5 rgba(85, 170, 255, 0));
-        background-color: #566388;
-        """
+        """Set the colors that a theme file can't change. Widgets that don't exist are skipped"""
+        Settings.MENU_SELECTED_STYLESHEET = create_selected_menu_style(SELECTED_COLOR)
 
-        # SET MANUAL STYLES
-        try:
-            self.ui.pushButton.setStyleSheet("background-color: #6272a4;")
-            self.ui.plainTextEdit.setStyleSheet("background-color: #6272a4;")
-            self.ui.tableWidget.setStyleSheet("QScrollBar:vertical { background: #6272a4; } QScrollBar:horizontal { background: #6272a4; }")
-            self.ui.scrollArea.setStyleSheet("QScrollBar:vertical { background: #6272a4; } QScrollBar:horizontal { background: #6272a4; }")
-            self.ui.comboBox.setStyleSheet("background-color: #6272a4;")
-            self.ui.horizontalScrollBar.setStyleSheet("background-color: #6272a4;")
-            self.ui.verticalScrollBar.setStyleSheet("background-color: #6272a4;")
-            self.ui.commandLinkButton.setStyleSheet("color: #ff79c6;")
-        except:
-            pass
+        styles = {
+            "pushButton": BACKGROUND_STYLE,
+            "plainTextEdit": BACKGROUND_STYLE,
+            "tableWidget": SCROLL_BAR_STYLE,
+            "scrollArea": SCROLL_BAR_STYLE,
+            "comboBox": BACKGROUND_STYLE,
+            "horizontalScrollBar": BACKGROUND_STYLE,
+            "verticalScrollBar": BACKGROUND_STYLE,
+            "commandLinkButton": f"color: {LINK_COLOR};",
+        }
+
+        for name, style in styles.items():
+            widget = getattr(self.ui, name, None)
+
+            if widget is not None:
+                widget.setStyleSheet(style)

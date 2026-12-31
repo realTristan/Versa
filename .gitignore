@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
+
+# Created by setup.py
+Anti Cheat Program/build/
+Anti Cheat Program/dist/
+
+# The discord user that was last entered
+Anti Cheat Program/data/
+
+# Logs created by the program
+Anti Cheat Program/20*.*.*_*/
+Anti Cheat Program/*_20*.*.*_*.zip
+*.egg-info/
