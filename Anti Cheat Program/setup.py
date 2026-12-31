@@ -3,7 +3,7 @@ from cx_Freeze import Executable, setup
 ICON_PATH = "images/icon.ico"
 
 # ADD FILES
-files = ["data/", "images/", "themes/"]
+files = ["images/", "themes/"]
 
 # MODULES THAT CX FREEZE CAN'T FIND ON ITS OWN
 includes = ["wmi", "pythoncom", "pynput.keyboard._win32", "pynput.mouse._win32"]
