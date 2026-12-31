@@ -57,10 +57,10 @@ class MainWindow(QMainWindow):
         self.closing = False  # Whether to close the program once the anti cheat has stopped
         self.hwid = get_hwid()
 
-        self.vac_key_input = self.ui.enter_disc_webhook_1
-        self.discord_user_input = self.ui.enter_disc_webhook_2
-        self.webhook_input = self.ui.enter_disc_webhook_3
-        self.hash_input = self.ui.enter_hash_code_1
+        self.vac_key_input = self.ui.vac_key_input
+        self.discord_user_input = self.ui.discord_user_input
+        self.webhook_input = self.ui.webhook_input
+        self.hash_input = self.ui.hash_input
 
         # BEGINNING FUNCTIONS
         # //////////////////////////
@@ -69,6 +69,9 @@ class MainWindow(QMainWindow):
         self.connect_menu()
         self.connect_buttons()
         self.connect_signals()
+
+        # Otherwise the menu button looks pressed when the program opens
+        self.setFocus()
         self.show()
 
     # SETUP
@@ -82,20 +85,7 @@ class MainWindow(QMainWindow):
         self.ui.btn_home.setStyleSheet(UIFunctions.selectMenu(self.ui.btn_home.styleSheet()))
 
     def setup_inputs(self):
-        inputs = [
-            self.vac_key_input,
-            self.discord_user_input,
-            self.webhook_input,
-            self.hash_input,
-        ]
-
-        # Show the text from the ui file as a hint instead of as real input
-        for field in inputs:
-            field.setPlaceholderText(field.toPlainText())
-            field.setPlainText("")
-
-        self.discord_user_input.setPlainText(load_discord_user(DATA_FILE))
-        self.ui.ac_logs_1.setReadOnly(True)
+        self.discord_user_input.setText(load_discord_user(DATA_FILE))
         self.show_running(False)
 
     def connect_menu(self):
@@ -105,6 +95,7 @@ class MainWindow(QMainWindow):
             button.clicked.connect(self.open_menu_page)
 
     def connect_buttons(self):
+        self.ui.button_open_anti_cheat.clicked.connect(self.ui.btn_widgets.click)
         self.ui.button_start_1.clicked.connect(self.start)
         self.ui.button_stop_1.clicked.connect(self.stop)
         self.ui.open_log_folder_1.clicked.connect(self.select_logs_to_upload)
@@ -167,7 +158,7 @@ class MainWindow(QMainWindow):
 
     def get_discord_user(self):
         """The discord user that was entered, as a single line"""
-        words = self.discord_user_input.toPlainText().split()
+        words = self.discord_user_input.text().split()
         return " ".join(words)[:MAX_USER_LENGTH]
 
     def start(self):
@@ -180,7 +171,7 @@ class MainWindow(QMainWindow):
             return
 
         user = User(discord_user, self.hwid)
-        webhook = decode_vac_key(self.vac_key_input.toPlainText())
+        webhook = decode_vac_key(self.vac_key_input.text())
 
         try:
             save_discord_user(DATA_FILE, discord_user)
@@ -260,7 +251,7 @@ class MainWindow(QMainWindow):
         return dialog.selectedFiles()[0]
 
     def select_logs_to_upload(self):
-        webhook = decode_vac_key(self.vac_key_input.toPlainText())
+        webhook = decode_vac_key(self.vac_key_input.text())
         if webhook is None:
             self.log_message.emit("This Feature Requires a VAC Key\n")
             return
@@ -313,7 +304,7 @@ class MainWindow(QMainWindow):
             return
 
         self.hash_result.emit("Hashing file...")
-        entered_hash = self.hash_input.toPlainText()
+        entered_hash = self.hash_input.text()
         run_in_background(self.show_file_hash, path, hash_type, entered_hash)
 
     def show_file_hash(self, path: str, hash_type: str, entered_hash: str):

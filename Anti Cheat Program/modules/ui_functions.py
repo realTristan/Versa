@@ -82,6 +82,9 @@ class UIFunctions:
     def deselectMenu(style):
         return style.replace(Settings.MENU_SELECTED_STYLESHEET, "")
 
+    def is_selected(style):
+        return Settings.MENU_SELECTED_STYLESHEET in style
+
     def resetStyle(self, selected_button):
         """Deselect every button except for the selected one"""
         for button in self.ui.topMenu.findChildren(QPushButton):

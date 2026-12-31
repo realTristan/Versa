@@ -323,6 +323,7 @@ class InputLoggerTests(TemporaryFolderTestCase):
     def test_waits_for_the_listeners(self):
         """A listener that hasn't started yet ignores stop(), and would keep running"""
         self.input_logger.start()
+        self.addCleanup(self.input_logger.stop)
 
         for listener in self.input_logger.listeners:
             listener.wait.assert_called()
@@ -435,8 +436,8 @@ class MainWindowTests(TemporaryFolderTestCase):
         return [embed["description"] for embed in embeds]
 
     def enter_user_and_key(self):
-        self.window.discord_user_input.setPlainText("me")
-        self.window.vac_key_input.setPlainText(encode_vac_key(WEBHOOK))
+        self.window.discord_user_input.setText("me")
+        self.window.vac_key_input.setText(encode_vac_key(WEBHOOK))
 
     def test_menu(self):
         ui = self.window.ui
@@ -444,6 +445,22 @@ class MainWindowTests(TemporaryFolderTestCase):
         for button, page in self.window.get_menu_pages().items():
             button.click()
             self.assertIs(ui.stackedWidget.currentWidget(), page)
+            self.assertEqual(self.get_selected_buttons(), [button])
+
+    def get_selected_buttons(self):
+        """The menu buttons with the red line next to them"""
+        return [
+            button
+            for button in self.window.get_menu_pages()
+            if main.UIFunctions.is_selected(button.styleSheet())
+        ]
+
+    def test_home_opens_the_anti_cheat(self):
+        ui = self.window.ui
+        ui.button_open_anti_cheat.click()
+
+        self.assertIs(ui.stackedWidget.currentWidget(), ui.anti_cheat_1)
+        self.assertEqual(self.get_selected_buttons(), [ui.btn_widgets])
 
     def test_start_requires_a_user(self):
         self.window.start()
@@ -551,7 +568,7 @@ class MainWindowTests(TemporaryFolderTestCase):
         self.assertEqual(len(self.send_webhook.call_args.args[2]), 1)
 
     def test_user_is_a_single_short_line(self):
-        self.window.discord_user_input.setPlainText(" me \n**Status:** fake " + "a" * 5000)
+        self.window.discord_user_input.setText(" me \n**Status:** fake " + "a" * 5000)
         user = self.window.get_discord_user()
 
         self.assertTrue(user.startswith("me **Status:** fake a"))

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <author>Wanderson M. Pimenta</author>
  <class>MainWindow</class>
@@ -39,7 +39,7 @@ SET APP STYLESHEET - FULL STYLES HERE
 
 QWidget{
 	color: rgb(221, 221, 221);
-	font: 10pt &quot;Segoe UI&quot;;
+	font: 10pt "Segoe UI";
 }
 
 /* /////////////////////////////////////////////////////////////////////////////////////////////////
@@ -70,8 +70,8 @@ Left Menu */
 #leftMenuBg {	
 	background-color: rgb(33, 37, 43);
 }
-#titleLeftApp { font: 63 12pt &quot;Segoe UI Semibold&quot;; }
-#titleLeftDescription { font: 8pt &quot;Segoe UI&quot;; color: rgb(255, 0, 78); }
+#titleLeftApp { font: 63 12pt "Segoe UI Semibold"; }
+#titleLeftDescription { font: 8pt "Segoe UI"; color: rgb(255, 0, 78); }
 
 /* MENUS */
 #topMenu .QPushButton {	
@@ -118,7 +118,7 @@ Left Menu */
 	border-left: 20px solid transparent;
 	background-color: rgb(37, 41, 48);
 	text-align: left;
-	padding-left: 44px;
+	padding-left: 46px;
 	color: rgb(113, 126, 149);
 }
 #toggleButton:hover {
@@ -288,10 +288,10 @@ QPlainTextEdit {
 	selection-color: rgb(255, 255, 255);
 	selection-background-color: rgb(255, 0, 78);
 }
-QPlainTextEdit  QScrollBar:vertical {
+QPlainTextEdit QScrollBar:vertical {
     width: 8px;
  }
-QPlainTextEdit  QScrollBar:horizontal {
+QPlainTextEdit QScrollBar:horizontal {
     height: 8px;
  }
 QPlainTextEdit:hover {
@@ -515,9 +515,20 @@ QCommandLinkButton:pressed {
 
 /* /////////////////////////////////////////////////////////////////////////////////////////////////
 Button */
+QPushButton { outline: none; }
 #pagesContainer QPushButton {
+	text-align: center;
 	border: 2px solid rgb(52, 59, 72);
 	border-radius: 5px;	
+	background-color: rgb(52, 59, 72);
+}
+#pagesContainer QPushButton:focus {
+	border: 2px solid rgb(91, 101, 124);
+}
+#pagesContainer QPushButton:disabled {
+	color: rgb(94, 104, 125);
+}
+#topMenu .QPushButton:focus, #toggleButton:focus {
 	background-color: rgb(52, 59, 72);
 }
 #pagesContainer QPushButton:hover {
@@ -550,7 +561,7 @@ Button */
     <item>
      <widget class="QFrame" name="bgApp">
       <property name="styleSheet">
-       <string notr="true"/>
+       <string notr="true" />
       </property>
       <property name="frameShape">
        <enum>QFrame::NoFrame</enum>
@@ -696,10 +707,10 @@ Button */
               </rect>
              </property>
              <property name="text">
-              <string/>
+              <string />
              </property>
              <property name="pixmap">
-              <pixmap>images/images/Untitled-3.png</pixmap>
+              <pixmap>images/images/versa_logo.png</pixmap>
              </property>
             </widget>
            </widget>
@@ -760,6 +771,9 @@ Button */
                 </property>
                 <item>
                  <widget class="QPushButton" name="toggleButton">
+                  <property name="focusPolicy">
+                   <enum>Qt::TabFocus</enum>
+                  </property>
                   <property name="sizePolicy">
                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
                     <horstretch>0</horstretch>
@@ -824,6 +838,9 @@ Button */
                 </property>
                 <item>
                  <widget class="QPushButton" name="btn_home">
+                  <property name="focusPolicy">
+                   <enum>Qt::TabFocus</enum>
+                  </property>
                   <property name="sizePolicy">
                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
                     <horstretch>0</horstretch>
@@ -861,6 +878,9 @@ Button */
                 </item>
                 <item>
                  <widget class="QPushButton" name="btn_widgets">
+                  <property name="focusPolicy">
+                   <enum>Qt::TabFocus</enum>
+                  </property>
                   <property name="sizePolicy">
                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
                     <horstretch>0</horstretch>
@@ -898,6 +918,9 @@ Button */
                 </item>
                 <item>
                  <widget class="QPushButton" name="btn_new">
+                  <property name="focusPolicy">
+                   <enum>Qt::TabFocus</enum>
+                  </property>
                   <property name="sizePolicy">
                    <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
                     <horstretch>0</horstretch>
@@ -1092,6 +1115,9 @@ Button */
                </item>
                <item row="0" column="2">
                 <widget class="QPushButton" name="extraCloseColumnBtn">
+                 <property name="focusPolicy">
+                  <enum>Qt::TabFocus</enum>
+                 </property>
                  <property name="minimumSize">
                   <size>
                    <width>28</width>
@@ -1111,7 +1137,7 @@ Button */
                   <string>Close left box</string>
                  </property>
                  <property name="text">
-                  <string/>
+                  <string />
                  </property>
                  <property name="icon">
                   <iconset resource="resources.qrc">
@@ -1178,117 +1204,6 @@ Button */
                 <property name="bottomMargin">
                  <number>0</number>
                 </property>
-                <item>
-                 <widget class="QPushButton" name="btn_share">
-                  <property name="sizePolicy">
-                   <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-                    <horstretch>0</horstretch>
-                    <verstretch>0</verstretch>
-                   </sizepolicy>
-                  </property>
-                  <property name="minimumSize">
-                   <size>
-                    <width>0</width>
-                    <height>45</height>
-                   </size>
-                  </property>
-                  <property name="font">
-                   <font>
-                    <family>Segoe UI</family>
-                    <pointsize>10</pointsize>
-                    <weight>50</weight>
-                    <italic>false</italic>
-                    <bold>false</bold>
-                   </font>
-                  </property>
-                  <property name="cursor">
-                   <cursorShape>PointingHandCursor</cursorShape>
-                  </property>
-                  <property name="layoutDirection">
-                   <enum>Qt::LeftToRight</enum>
-                  </property>
-                  <property name="styleSheet">
-                   <string notr="true">background-image: url(:/icons/images/icons/cil-share-boxed.png);</string>
-                  </property>
-                  <property name="text">
-                   <string>Share</string>
-                  </property>
-                 </widget>
-                </item>
-                <item>
-                 <widget class="QPushButton" name="btn_adjustments">
-                  <property name="sizePolicy">
-                   <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-                    <horstretch>0</horstretch>
-                    <verstretch>0</verstretch>
-                   </sizepolicy>
-                  </property>
-                  <property name="minimumSize">
-                   <size>
-                    <width>0</width>
-                    <height>45</height>
-                   </size>
-                  </property>
-                  <property name="font">
-                   <font>
-                    <family>Segoe UI</family>
-                    <pointsize>10</pointsize>
-                    <weight>50</weight>
-                    <italic>false</italic>
-                    <bold>false</bold>
-                   </font>
-                  </property>
-                  <property name="cursor">
-                   <cursorShape>PointingHandCursor</cursorShape>
-                  </property>
-                  <property name="layoutDirection">
-                   <enum>Qt::LeftToRight</enum>
-                  </property>
-                  <property name="styleSheet">
-                   <string notr="true">background-image: url(:/icons/images/icons/cil-equalizer.png);</string>
-                  </property>
-                  <property name="text">
-                   <string>Adjustments</string>
-                  </property>
-                 </widget>
-                </item>
-                <item>
-                 <widget class="QPushButton" name="btn_more">
-                  <property name="sizePolicy">
-                   <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-                    <horstretch>0</horstretch>
-                    <verstretch>0</verstretch>
-                   </sizepolicy>
-                  </property>
-                  <property name="minimumSize">
-                   <size>
-                    <width>0</width>
-                    <height>45</height>
-                   </size>
-                  </property>
-                  <property name="font">
-                   <font>
-                    <family>Segoe UI</family>
-                    <pointsize>10</pointsize>
-                    <weight>50</weight>
-                    <italic>false</italic>
-                    <bold>false</bold>
-                   </font>
-                  </property>
-                  <property name="cursor">
-                   <cursorShape>PointingHandCursor</cursorShape>
-                  </property>
-                  <property name="layoutDirection">
-                   <enum>Qt::LeftToRight</enum>
-                  </property>
-                  <property name="styleSheet">
-                   <string notr="true">background-image: url(:/icons/images/icons/cil-layers.png);</string>
-                  </property>
-                  <property name="text">
-                   <string>More</string>
-                  </property>
-                 </widget>
-                </item>
                </layout>
               </widget>
              </item>
@@ -1495,6 +1410,9 @@ Button */
                 </property>
                 <item>
                  <widget class="QPushButton" name="minimizeAppBtn">
+                  <property name="focusPolicy">
+                   <enum>Qt::TabFocus</enum>
+                  </property>
                   <property name="minimumSize">
                    <size>
                     <width>28</width>
@@ -1514,7 +1432,7 @@ Button */
                    <string>Minimize</string>
                   </property>
                   <property name="text">
-                   <string/>
+                   <string />
                   </property>
                   <property name="icon">
                    <iconset resource="resources.qrc">
@@ -1530,6 +1448,9 @@ Button */
                 </item>
                 <item>
                  <widget class="QPushButton" name="maximizeRestoreAppBtn">
+                  <property name="focusPolicy">
+                   <enum>Qt::TabFocus</enum>
+                  </property>
                   <property name="minimumSize">
                    <size>
                     <width>28</width>
@@ -1559,7 +1480,7 @@ Button */
                    <string>Maximize</string>
                   </property>
                   <property name="text">
-                   <string/>
+                   <string />
                   </property>
                   <property name="icon">
                    <iconset resource="resources.qrc">
@@ -1575,6 +1496,9 @@ Button */
                 </item>
                 <item>
                  <widget class="QPushButton" name="closeAppBtn">
+                  <property name="focusPolicy">
+                   <enum>Qt::TabFocus</enum>
+                  </property>
                   <property name="minimumSize">
                    <size>
                     <width>28</width>
@@ -1594,7 +1518,7 @@ Button */
                    <string>Close</string>
                   </property>
                   <property name="text">
-                   <string/>
+                   <string />
                   </property>
                   <property name="icon">
                    <iconset resource="resources.qrc">
@@ -1665,7 +1589,7 @@ Button */
                 <item>
                  <widget class="QFrame" name="pagesContainer">
                   <property name="styleSheet">
-                   <string notr="true"/>
+                   <string notr="true" />
                   </property>
                   <property name="frameShape">
                    <enum>QFrame::NoFrame</enum>
@@ -1698,35 +1622,97 @@ Button */
                       <string notr="true">background: transparent;</string>
                      </property>
                      <property name="currentIndex">
-                      <number>2</number>
+                      <number>0</number>
                      </property>
                      <widget class="QWidget" name="home">
-                      <property name="styleSheet">
-                       <string notr="true">background-position: center;
-background-repeat: no-repeat;</string>
-                      </property>
-                      <widget class="QLabel" name="label_2">
-                       <property name="geometry">
-                        <rect>
-                         <x>-510</x>
-                         <y>50</y>
-                         <width>1401</width>
-                         <height>251</height>
-                        </rect>
+                      <layout class="QVBoxLayout" name="homeLayout">
+                       <property name="spacing">
+                        <number>36</number>
                        </property>
-                       <property name="text">
-                        <string/>
+                       <property name="leftMargin">
+                        <number>10</number>
                        </property>
-                       <property name="pixmap">
-                        <pixmap>images/images/versa.png</pixmap>
+                       <property name="topMargin">
+                        <number>10</number>
                        </property>
-                      </widget>
+                       <property name="rightMargin">
+                        <number>10</number>
+                       </property>
+                       <property name="bottomMargin">
+                        <number>10</number>
+                       </property>
+                       <item>
+                        <spacer name="homeTop">
+                         <property name="orientation">
+                          <enum>Qt::Vertical</enum>
+                         </property>
+                         <property name="sizeHint" stdset="0">
+                          <size>
+                           <width>20</width>
+                           <height>0</height>
+                          </size>
+                         </property>
+                        </spacer>
+                       </item>
+                       <item alignment="Qt::AlignHCenter">
+                        <widget class="QLabel" name="homeLogo">
+                         <property name="text">
+                          <string />
+                         </property>
+                         <property name="pixmap">
+                          <pixmap>images/images/versa.png</pixmap>
+                         </property>
+                        </widget>
+                       </item>
+                       <item alignment="Qt::AlignHCenter">
+                        <widget class="QPushButton" name="button_open_anti_cheat">
+                         <property name="focusPolicy">
+                          <enum>Qt::TabFocus</enum>
+                         </property>
+                         <property name="minimumSize">
+                          <size>
+                           <width>220</width>
+                           <height>36</height>
+                          </size>
+                         </property>
+                         <property name="font">
+                          <font>
+                           <family>Segoe UI</family>
+                           <pointsize>10</pointsize>
+                          </font>
+                         </property>
+                         <property name="cursor">
+                          <cursorShape>PointingHandCursor</cursorShape>
+                         </property>
+                         <property name="styleSheet">
+                          <string notr="true">background-color: rgb(52, 59, 72);</string>
+                         </property>
+                         <property name="text">
+                          <string> Open Anti Cheat</string>
+                         </property>
+                         <property name="icon">
+                          <iconset>
+                           <normaloff>images/icons/icon_3d.png</normaloff>images/icons/icon_3d.png</iconset>
+                         </property>
+                        </widget>
+                       </item>
+                       <item>
+                        <spacer name="homeBottom">
+                         <property name="orientation">
+                          <enum>Qt::Vertical</enum>
+                         </property>
+                         <property name="sizeHint" stdset="0">
+                          <size>
+                           <width>20</width>
+                           <height>0</height>
+                          </size>
+                         </property>
+                        </spacer>
+                       </item>
+                      </layout>
                      </widget>
                      <widget class="QWidget" name="anti_cheat_1">
-                      <property name="styleSheet">
-                       <string notr="true">b</string>
-                      </property>
-                      <layout class="QVBoxLayout" name="verticalLayout">
+                      <layout class="QVBoxLayout" name="antiCheatLayout">
                        <property name="spacing">
                         <number>10</number>
                        </property>
@@ -1743,501 +1729,451 @@ background-repeat: no-repeat;</string>
                         <number>10</number>
                        </property>
                        <item>
-                        <widget class="QWidget" name="widget" native="true">
-                         <widget class="QPushButton" name="button_start_1">
-                          <property name="geometry">
-                           <rect>
-                            <x>0</x>
-                            <y>60</y>
-                            <width>461</width>
-                            <height>30</height>
-                           </rect>
-                          </property>
-                          <property name="minimumSize">
-                           <size>
-                            <width>150</width>
-                            <height>30</height>
-                           </size>
-                          </property>
-                          <property name="font">
-                           <font>
-                            <family>Segoe UI</family>
-                            <pointsize>10</pointsize>
-                            <weight>50</weight>
-                            <italic>false</italic>
-                            <bold>false</bold>
-                           </font>
-                          </property>
-                          <property name="cursor">
-                           <cursorShape>PointingHandCursor</cursorShape>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">background-color: rgb(52, 59, 72);</string>
-                          </property>
-                          <property name="text">
-                           <string>Start</string>
-                          </property>
-                          <property name="icon">
-                           <iconset>
-                            <normaloff>images/icons/cil-media-play.png</normaloff>images/icons/cil-media-play.png</iconset>
-                          </property>
-                         </widget>
-                         <widget class="QPlainTextEdit" name="ac_logs_1">
-                          <property name="geometry">
-                           <rect>
-                            <x>0</x>
-                            <y>140</y>
-                            <width>911</width>
-                            <height>341</height>
-                           </rect>
-                          </property>
-                          <property name="minimumSize">
-                           <size>
-                            <width>200</width>
-                            <height>200</height>
-                           </size>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">background-color: rgb(33, 37, 43);</string>
-                          </property>
-                          <property name="verticalScrollBarPolicy">
-                           <enum>Qt::ScrollBarAlwaysOn</enum>
-                          </property>
-                          <property name="plainText">
-                           <string> | Thank You For Using Versa Anti Cheat!
+                        <layout class="QHBoxLayout" name="antiCheatInputs" stretch="5,2">
+                         <property name="spacing">
+                          <number>10</number>
+                         </property>
+                         <property name="leftMargin">
+                          <number>0</number>
+                         </property>
+                         <property name="topMargin">
+                          <number>0</number>
+                         </property>
+                         <property name="rightMargin">
+                          <number>0</number>
+                         </property>
+                         <property name="bottomMargin">
+                          <number>0</number>
+                         </property>
+                         <item>
+                          <widget class="QLineEdit" name="vac_key_input">
+                           <property name="minimumSize">
+                            <size>
+                             <width>0</width>
+                             <height>44</height>
+                            </size>
+                           </property>
+                           <property name="font">
+                            <font>
+                             <family>Segoe UI</family>
+                             <pointsize>10</pointsize>
+                            </font>
+                           </property>
+                           <property name="styleSheet">
+                            <string notr="true">background-color: rgb(33, 37, 43);</string>
+                           </property>
+                           <property name="placeholderText">
+                            <string>Enter VAC Key</string>
+                           </property>
+                          </widget>
+                         </item>
+                         <item>
+                          <widget class="QLineEdit" name="discord_user_input">
+                           <property name="minimumSize">
+                            <size>
+                             <width>0</width>
+                             <height>44</height>
+                            </size>
+                           </property>
+                           <property name="font">
+                            <font>
+                             <family>Segoe UI</family>
+                             <pointsize>10</pointsize>
+                            </font>
+                           </property>
+                           <property name="styleSheet">
+                            <string notr="true">background-color: rgb(33, 37, 43);</string>
+                           </property>
+                           <property name="placeholderText">
+                            <string>Discord ID</string>
+                           </property>
+                          </widget>
+                         </item>
+                        </layout>
+                       </item>
+                       <item>
+                        <layout class="QHBoxLayout" name="antiCheatButtons" stretch="1,1">
+                         <property name="spacing">
+                          <number>10</number>
+                         </property>
+                         <property name="leftMargin">
+                          <number>0</number>
+                         </property>
+                         <property name="topMargin">
+                          <number>0</number>
+                         </property>
+                         <property name="rightMargin">
+                          <number>0</number>
+                         </property>
+                         <property name="bottomMargin">
+                          <number>0</number>
+                         </property>
+                         <item>
+                          <widget class="QPushButton" name="button_start_1">
+                           <property name="focusPolicy">
+                            <enum>Qt::TabFocus</enum>
+                           </property>
+                           <property name="minimumSize">
+                            <size>
+                             <width>150</width>
+                             <height>36</height>
+                            </size>
+                           </property>
+                           <property name="font">
+                            <font>
+                             <family>Segoe UI</family>
+                             <pointsize>10</pointsize>
+                            </font>
+                           </property>
+                           <property name="cursor">
+                            <cursorShape>PointingHandCursor</cursorShape>
+                           </property>
+                           <property name="styleSheet">
+                            <string notr="true">background-color: rgb(52, 59, 72);</string>
+                           </property>
+                           <property name="text">
+                            <string> Start</string>
+                           </property>
+                           <property name="icon">
+                            <iconset>
+                             <normaloff>images/icons/icon_play.png</normaloff>images/icons/icon_play.png<disabledoff>images/icons/icon_play_off.png</disabledoff>
+                            </iconset>
+                           </property>
+                          </widget>
+                         </item>
+                         <item>
+                          <widget class="QPushButton" name="button_stop_1">
+                           <property name="focusPolicy">
+                            <enum>Qt::TabFocus</enum>
+                           </property>
+                           <property name="minimumSize">
+                            <size>
+                             <width>150</width>
+                             <height>36</height>
+                            </size>
+                           </property>
+                           <property name="font">
+                            <font>
+                             <family>Segoe UI</family>
+                             <pointsize>10</pointsize>
+                            </font>
+                           </property>
+                           <property name="cursor">
+                            <cursorShape>PointingHandCursor</cursorShape>
+                           </property>
+                           <property name="styleSheet">
+                            <string notr="true">background-color: rgb(52, 59, 72);</string>
+                           </property>
+                           <property name="text">
+                            <string> Stop</string>
+                           </property>
+                           <property name="icon">
+                            <iconset>
+                             <normaloff>images/icons/icon_stop.png</normaloff>images/icons/icon_stop.png<disabledoff>images/icons/icon_stop_off.png</disabledoff>
+                            </iconset>
+                           </property>
+                          </widget>
+                         </item>
+                        </layout>
+                       </item>
+                       <item>
+                        <widget class="QPushButton" name="open_log_folder_1">
+                         <property name="focusPolicy">
+                          <enum>Qt::TabFocus</enum>
+                         </property>
+                         <property name="minimumSize">
+                          <size>
+                           <width>150</width>
+                           <height>36</height>
+                          </size>
+                         </property>
+                         <property name="font">
+                          <font>
+                           <family>Segoe UI</family>
+                           <pointsize>10</pointsize>
+                          </font>
+                         </property>
+                         <property name="cursor">
+                          <cursorShape>PointingHandCursor</cursorShape>
+                         </property>
+                         <property name="styleSheet">
+                          <string notr="true">background-color: rgb(52, 59, 72);</string>
+                         </property>
+                         <property name="text">
+                          <string> Upload Logs</string>
+                         </property>
+                         <property name="icon">
+                          <iconset>
+                           <normaloff>images/icons/icon_folder.png</normaloff>images/icons/icon_folder.png</iconset>
+                         </property>
+                        </widget>
+                       </item>
+                       <item>
+                        <widget class="QPlainTextEdit" name="ac_logs_1">
+                         <property name="styleSheet">
+                          <string notr="true">background-color: rgb(33, 37, 43);</string>
+                         </property>
+                         <property name="readOnly">
+                          <bool>true</bool>
+                         </property>
+                         <property name="plainText">
+                          <string>Thanks for using Versa!
 
- | Consider Sharing it With Others to Help the Program Grow!
+While it's running, it logs your key presses and mouse clicks, lists your programs and takes screenshots.
 
- | While Running, it Logs Key and Mouse Clicks, Running Programs and Screenshots
-
- | Press START to Begin the Program</string>
-                          </property>
-                         </widget>
-                         <widget class="QPushButton" name="open_log_folder_1">
-                          <property name="geometry">
-                           <rect>
-                            <x>0</x>
-                            <y>100</y>
-                            <width>911</width>
-                            <height>30</height>
-                           </rect>
-                          </property>
-                          <property name="minimumSize">
-                           <size>
-                            <width>150</width>
-                            <height>30</height>
-                           </size>
-                          </property>
-                          <property name="font">
-                           <font>
-                            <family>Segoe UI</family>
-                            <pointsize>10</pointsize>
-                            <weight>50</weight>
-                            <italic>false</italic>
-                            <bold>false</bold>
-                           </font>
-                          </property>
-                          <property name="cursor">
-                           <cursorShape>PointingHandCursor</cursorShape>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">background-color: rgb(52, 59, 72);</string>
-                          </property>
-                          <property name="text">
-                           <string>Upload Logs</string>
-                          </property>
-                          <property name="icon">
-                           <iconset>
-                            <normaloff>images/icons/cil-folder-open.png</normaloff>images/icons/cil-folder-open.png</iconset>
-                          </property>
-                         </widget>
-                         <widget class="QPushButton" name="button_stop_1">
-                          <property name="geometry">
-                           <rect>
-                            <x>470</x>
-                            <y>60</y>
-                            <width>441</width>
-                            <height>30</height>
-                           </rect>
-                          </property>
-                          <property name="minimumSize">
-                           <size>
-                            <width>150</width>
-                            <height>30</height>
-                           </size>
-                          </property>
-                          <property name="font">
-                           <font>
-                            <family>Segoe UI</family>
-                            <pointsize>10</pointsize>
-                            <weight>50</weight>
-                            <italic>false</italic>
-                            <bold>false</bold>
-                           </font>
-                          </property>
-                          <property name="cursor">
-                           <cursorShape>PointingHandCursor</cursorShape>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">background-color: rgb(52, 59, 72);</string>
-                          </property>
-                          <property name="text">
-                           <string>Stop</string>
-                          </property>
-                          <property name="icon">
-                           <iconset>
-                            <normaloff>images/icons/cil-media-stop.png</normaloff>images/icons/cil-media-stop.png</iconset>
-                          </property>
-                         </widget>
-                         <widget class="QPlainTextEdit" name="enter_disc_webhook_1">
-                          <property name="geometry">
-                           <rect>
-                            <x>0</x>
-                            <y>0</y>
-                            <width>651</width>
-                            <height>51</height>
-                           </rect>
-                          </property>
-                          <property name="minimumSize">
-                           <size>
-                            <width>0</width>
-                            <height>0</height>
-                           </size>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">background-color: rgb(33, 37, 43);</string>
-                          </property>
-                          <property name="verticalScrollBarPolicy">
-                           <enum>Qt::ScrollBarAsNeeded</enum>
-                          </property>
-                          <property name="plainText">
-                           <string>Enter VAC Key</string>
-                          </property>
-                         </widget>
-                         <widget class="QPlainTextEdit" name="enter_disc_webhook_2">
-                          <property name="geometry">
-                           <rect>
-                            <x>660</x>
-                            <y>0</y>
-                            <width>251</width>
-                            <height>51</height>
-                           </rect>
-                          </property>
-                          <property name="minimumSize">
-                           <size>
-                            <width>0</width>
-                            <height>0</height>
-                           </size>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">background-color: rgb(33, 37, 43);</string>
-                          </property>
-                          <property name="verticalScrollBarPolicy">
-                           <enum>Qt::ScrollBarAsNeeded</enum>
-                          </property>
-                          <property name="plainText">
-                           <string>Enter Discord Tag (ex: tristan#2230)</string>
-                          </property>
-                         </widget>
+Enter your VAC key and Discord ID, then press Start.</string>
+                         </property>
                         </widget>
                        </item>
                       </layout>
                      </widget>
                      <widget class="QWidget" name="new_page">
-                      <layout class="QVBoxLayout" name="verticalLayout_20">
+                      <layout class="QHBoxLayout" name="settingsLayout" stretch="1,1">
+                       <property name="spacing">
+                        <number>20</number>
+                       </property>
+                       <property name="leftMargin">
+                        <number>10</number>
+                       </property>
+                       <property name="topMargin">
+                        <number>10</number>
+                       </property>
+                       <property name="rightMargin">
+                        <number>10</number>
+                       </property>
+                       <property name="bottomMargin">
+                        <number>10</number>
+                       </property>
                        <item>
-                        <widget class="QWidget" name="widget_2" native="true">
-                         <widget class="QPushButton" name="button_start_2">
-                          <property name="geometry">
-                           <rect>
-                            <x>0</x>
-                            <y>160</y>
-                            <width>391</width>
-                            <height>30</height>
-                           </rect>
-                          </property>
-                          <property name="minimumSize">
-                           <size>
-                            <width>150</width>
-                            <height>30</height>
-                           </size>
-                          </property>
-                          <property name="font">
-                           <font>
-                            <family>Segoe UI</family>
-                            <pointsize>10</pointsize>
-                            <weight>50</weight>
-                            <italic>false</italic>
-                            <bold>false</bold>
-                           </font>
-                          </property>
-                          <property name="cursor">
-                           <cursorShape>PointingHandCursor</cursorShape>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">background-color: rgb(52, 59, 72);</string>
-                          </property>
-                          <property name="text">
-                           <string>Generate Key</string>
-                          </property>
-                          <property name="icon">
-                           <iconset>
-                            <normaloff>images/icons/cil-code.png</normaloff>images/icons/cil-code.png</iconset>
-                          </property>
-                         </widget>
-                         <widget class="QPlainTextEdit" name="enter_disc_webhook_3">
-                          <property name="geometry">
-                           <rect>
-                            <x>0</x>
-                            <y>30</y>
-                            <width>391</width>
-                            <height>121</height>
-                           </rect>
-                          </property>
-                          <property name="minimumSize">
-                           <size>
-                            <width>0</width>
-                            <height>0</height>
-                           </size>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">background-color: rgb(33, 37, 43);</string>
-                          </property>
-                          <property name="verticalScrollBarPolicy">
-                           <enum>Qt::ScrollBarAsNeeded</enum>
-                          </property>
-                          <property name="plainText">
-                           <string>Enter Discord Webhook</string>
-                          </property>
-                         </widget>
-                         <widget class="QComboBox" name="select_hash_type_1">
-                          <property name="geometry">
-                           <rect>
-                            <x>440</x>
-                            <y>30</y>
-                            <width>461</width>
-                            <height>41</height>
-                           </rect>
-                          </property>
-                          <property name="font">
-                           <font>
-                            <family>Segoe UI</family>
-                            <pointsize>10</pointsize>
-                            <weight>50</weight>
-                            <italic>false</italic>
-                            <bold>false</bold>
-                           </font>
-                          </property>
-                          <property name="autoFillBackground">
-                           <bool>false</bool>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">background-color: rgb(33, 37, 43);</string>
-                          </property>
-                          <property name="iconSize">
-                           <size>
-                            <width>16</width>
-                            <height>16</height>
-                           </size>
-                          </property>
-                          <property name="frame">
-                           <bool>true</bool>
-                          </property>
-                          <item>
-                           <property name="text">
-                            <string>Select Hash Type</string>
+                        <layout class="QVBoxLayout" name="keyGeneratorLayout">
+                         <property name="spacing">
+                          <number>10</number>
+                         </property>
+                         <property name="leftMargin">
+                          <number>0</number>
+                         </property>
+                         <property name="topMargin">
+                          <number>0</number>
+                         </property>
+                         <property name="rightMargin">
+                          <number>0</number>
+                         </property>
+                         <property name="bottomMargin">
+                          <number>0</number>
+                         </property>
+                         <item>
+                          <widget class="QLabel" name="keyGeneratorLabel">
+                           <property name="styleSheet">
+                            <string notr="true">color: rgb(113, 126, 149);</string>
                            </property>
-                          </item>
-                          <item>
                            <property name="text">
-                            <string>MD5 Hash</string>
+                            <string>VAC Key Generator</string>
                            </property>
-                          </item>
-                          <item>
+                          </widget>
+                         </item>
+                         <item>
+                          <widget class="QPlainTextEdit" name="webhook_input">
+                           <property name="minimumSize">
+                            <size>
+                             <width>0</width>
+                             <height>98</height>
+                            </size>
+                           </property>
+                           <property name="maximumSize">
+                            <size>
+                             <width>16777215</width>
+                             <height>98</height>
+                            </size>
+                           </property>
+                           <property name="styleSheet">
+                            <string notr="true">background-color: rgb(33, 37, 43);</string>
+                           </property>
+                           <property name="placeholderText">
+                            <string>Enter Discord Webhook</string>
+                           </property>
+                          </widget>
+                         </item>
+                         <item>
+                          <widget class="QPushButton" name="button_start_2">
+                           <property name="focusPolicy">
+                            <enum>Qt::TabFocus</enum>
+                           </property>
+                           <property name="minimumSize">
+                            <size>
+                             <width>150</width>
+                             <height>36</height>
+                            </size>
+                           </property>
+                           <property name="font">
+                            <font>
+                             <family>Segoe UI</family>
+                             <pointsize>10</pointsize>
+                            </font>
+                           </property>
+                           <property name="cursor">
+                            <cursorShape>PointingHandCursor</cursorShape>
+                           </property>
+                           <property name="styleSheet">
+                            <string notr="true">background-color: rgb(52, 59, 72);</string>
+                           </property>
                            <property name="text">
-                            <string>SHA-1 Hash</string>
+                            <string> Generate Key</string>
                            </property>
-                          </item>
-                          <item>
+                           <property name="icon">
+                            <iconset>
+                             <normaloff>images/icons/icon_code.png</normaloff>images/icons/icon_code.png</iconset>
+                           </property>
+                          </widget>
+                         </item>
+                         <item>
+                          <spacer name="keyGeneratorBottom">
+                           <property name="orientation">
+                            <enum>Qt::Vertical</enum>
+                           </property>
+                           <property name="sizeHint" stdset="0">
+                            <size>
+                             <width>20</width>
+                             <height>0</height>
+                            </size>
+                           </property>
+                          </spacer>
+                         </item>
+                        </layout>
+                       </item>
+                       <item>
+                        <layout class="QVBoxLayout" name="hashLayout">
+                         <property name="spacing">
+                          <number>10</number>
+                         </property>
+                         <property name="leftMargin">
+                          <number>0</number>
+                         </property>
+                         <property name="topMargin">
+                          <number>0</number>
+                         </property>
+                         <property name="rightMargin">
+                          <number>0</number>
+                         </property>
+                         <property name="bottomMargin">
+                          <number>0</number>
+                         </property>
+                         <item>
+                          <widget class="QLabel" name="hashLabel">
+                           <property name="styleSheet">
+                            <string notr="true">color: rgb(113, 126, 149);</string>
+                           </property>
                            <property name="text">
-                            <string>SHA-256 Hash</string>
+                            <string>File Hash Integrity Checker</string>
                            </property>
-                          </item>
-                         </widget>
-                         <widget class="QPlainTextEdit" name="enter_hash_code_1">
-                          <property name="geometry">
-                           <rect>
-                            <x>440</x>
-                            <y>80</y>
-                            <width>461</width>
-                            <height>51</height>
-                           </rect>
-                          </property>
-                          <property name="minimumSize">
-                           <size>
-                            <width>0</width>
-                            <height>0</height>
-                           </size>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">background-color: rgb(33, 37, 43);</string>
-                          </property>
-                          <property name="verticalScrollBarPolicy">
-                           <enum>Qt::ScrollBarAsNeeded</enum>
-                          </property>
-                          <property name="plainText">
-                           <string>Enter Hash Code</string>
-                          </property>
-                         </widget>
-                         <widget class="QPlainTextEdit" name="hash_file_result_1">
-                          <property name="geometry">
-                           <rect>
-                            <x>440</x>
-                            <y>220</y>
-                            <width>461</width>
-                            <height>261</height>
-                           </rect>
-                          </property>
-                          <property name="minimumSize">
-                           <size>
-                            <width>0</width>
-                            <height>0</height>
-                           </size>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">background-color: rgb(33, 37, 43);</string>
-                          </property>
-                          <property name="verticalScrollBarPolicy">
-                           <enum>Qt::ScrollBarAsNeeded</enum>
-                          </property>
-                          <property name="readOnly">
-                           <bool>true</bool>
-                          </property>
-                          <property name="plainText">
-                           <string>Result:</string>
-                          </property>
-                         </widget>
-                         <widget class="QPushButton" name="select_hash_file_1">
-                          <property name="geometry">
-                           <rect>
-                            <x>440</x>
-                            <y>140</y>
-                            <width>461</width>
-                            <height>30</height>
-                           </rect>
-                          </property>
-                          <property name="minimumSize">
-                           <size>
-                            <width>150</width>
-                            <height>30</height>
-                           </size>
-                          </property>
-                          <property name="font">
-                           <font>
-                            <family>Segoe UI</family>
-                            <pointsize>10</pointsize>
-                            <weight>50</weight>
-                            <italic>false</italic>
-                            <bold>false</bold>
-                           </font>
-                          </property>
-                          <property name="cursor">
-                           <cursorShape>PointingHandCursor</cursorShape>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">background-color: rgb(52, 59, 72);</string>
-                          </property>
-                          <property name="text">
-                           <string>Select File</string>
-                          </property>
-                          <property name="icon">
-                           <iconset>
-                            <normaloff>images/icons/cil-folder-open.png</normaloff>images/icons/cil-folder-open.png</iconset>
-                          </property>
-                         </widget>
-                         <widget class="QLabel" name="labelVersion_3">
-                          <property name="geometry">
-                           <rect>
-                            <x>390</x>
-                            <y>-10</y>
-                            <width>261</width>
-                            <height>41</height>
-                           </rect>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">color: rgb(113, 126, 149);</string>
-                          </property>
-                          <property name="lineWidth">
-                           <number>1</number>
-                          </property>
-                          <property name="text">
-                           <string>File Hash Integrity Checker</string>
-                          </property>
-                          <property name="alignment">
-                           <set>Qt::AlignCenter</set>
-                          </property>
-                         </widget>
-                         <widget class="QLabel" name="labelVersion_4">
-                          <property name="geometry">
-                           <rect>
-                            <x>-10</x>
-                            <y>-10</y>
-                            <width>141</width>
-                            <height>41</height>
-                           </rect>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">color: rgb(113, 126, 149);</string>
-                          </property>
-                          <property name="lineWidth">
-                           <number>1</number>
-                          </property>
-                          <property name="text">
-                           <string>VAC Key Generator</string>
-                          </property>
-                          <property name="alignment">
-                           <set>Qt::AlignCenter</set>
-                          </property>
-                         </widget>
-                         <widget class="QPushButton" name="file_hash_start_1">
-                          <property name="geometry">
-                           <rect>
-                            <x>440</x>
-                            <y>180</y>
-                            <width>461</width>
-                            <height>30</height>
-                           </rect>
-                          </property>
-                          <property name="minimumSize">
-                           <size>
-                            <width>150</width>
-                            <height>30</height>
-                           </size>
-                          </property>
-                          <property name="font">
-                           <font>
-                            <family>Segoe UI</family>
-                            <pointsize>10</pointsize>
-                            <weight>50</weight>
-                            <italic>false</italic>
-                            <bold>false</bold>
-                           </font>
-                          </property>
-                          <property name="cursor">
-                           <cursorShape>PointingHandCursor</cursorShape>
-                          </property>
-                          <property name="styleSheet">
-                           <string notr="true">background-color: rgb(52, 59, 72);</string>
-                          </property>
-                          <property name="text">
-                           <string>Start</string>
-                          </property>
-                          <property name="icon">
-                           <iconset>
-                            <normaloff>images/icons/cil-media-play.png</normaloff>images/icons/cil-media-play.png</iconset>
-                          </property>
-                         </widget>
-                        </widget>
+                          </widget>
+                         </item>
+                         <item>
+                          <widget class="QComboBox" name="select_hash_type_1">
+                           <property name="minimumSize">
+                            <size>
+                             <width>0</width>
+                             <height>44</height>
+                            </size>
+                           </property>
+                           <property name="font">
+                            <font>
+                             <family>Segoe UI</family>
+                             <pointsize>10</pointsize>
+                            </font>
+                           </property>
+                           <property name="styleSheet">
+                            <string notr="true">background-color: rgb(33, 37, 43);</string>
+                           </property>
+                           <item>
+                            <property name="text">
+                             <string>Select Hash Type</string>
+                            </property>
+                           </item>
+                           <item>
+                            <property name="text">
+                             <string>MD5 Hash</string>
+                            </property>
+                           </item>
+                           <item>
+                            <property name="text">
+                             <string>SHA-1 Hash</string>
+                            </property>
+                           </item>
+                           <item>
+                            <property name="text">
+                             <string>SHA-256 Hash</string>
+                            </property>
+                           </item>
+                          </widget>
+                         </item>
+                         <item>
+                          <widget class="QLineEdit" name="hash_input">
+                           <property name="minimumSize">
+                            <size>
+                             <width>0</width>
+                             <height>44</height>
+                            </size>
+                           </property>
+                           <property name="font">
+                            <font>
+                             <family>Segoe UI</family>
+                             <pointsize>10</pointsize>
+                            </font>
+                           </property>
+                           <property name="styleSheet">
+                            <string notr="true">background-color: rgb(33, 37, 43);</string>
+                           </property>
+                           <property name="placeholderText">
+                            <string>Enter Hash Code</string>
+                           </property>
+                          </widget>
+                         </item>
+                         <item>
+                          <widget class="QPushButton" name="select_hash_file_1">
+                           <property name="focusPolicy">
+                            <enum>Qt::TabFocus</enum>
+                           </property>
+                           <property name="minimumSize">
+                            <size>
+                             <width>150</width>
+                             <height>36</height>
+                            </size>
+                           </property>
+                           <property name="font">
+                            <font>
+                             <family>Segoe UI</family>
+                             <pointsize>10</pointsize>
+                            </font>
+                           </property>
+                           <property name="cursor">
+                            <cursorShape>PointingHandCursor</cursorShape>
+                           </property>
+                           <property name="styleSheet">
+                            <string notr="true">background-color: rgb(52, 59, 72);</string>
+                           </property>
+                           <property name="text">
+                            <string> Select File</string>
+                           </property>
+                           <property name="icon">
+                            <iconset>
+                             <normaloff>images/icons/icon_folder.png</normaloff>images/icons/icon_folder.png</iconset>
+                           </property>
+                          </widget>
+                         </item>
+                         <item>
+                          <widget class="QPlainTextEdit" name="hash_file_result_1">
+                           <property name="styleSheet">
+                            <string notr="true">background-color: rgb(33, 37, 43);</string>
+                           </property>
+                           <property name="readOnly">
+                            <bool>true</bool>
+                           </property>
+                           <property name="plainText">
+                            <string>Results:</string>
+                           </property>
+                          </widget>
+                         </item>
+                        </layout>
                        </item>
                       </layout>
                      </widget>
@@ -2346,117 +2282,6 @@ background-repeat: no-repeat;</string>
                          <property name="bottomMargin">
                           <number>0</number>
                          </property>
-                         <item>
-                          <widget class="QPushButton" name="btn_message">
-                           <property name="sizePolicy">
-                            <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-                             <horstretch>0</horstretch>
-                             <verstretch>0</verstretch>
-                            </sizepolicy>
-                           </property>
-                           <property name="minimumSize">
-                            <size>
-                             <width>0</width>
-                             <height>45</height>
-                            </size>
-                           </property>
-                           <property name="font">
-                            <font>
-                             <family>Segoe UI</family>
-                             <pointsize>10</pointsize>
-                             <weight>50</weight>
-                             <italic>false</italic>
-                             <bold>false</bold>
-                            </font>
-                           </property>
-                           <property name="cursor">
-                            <cursorShape>PointingHandCursor</cursorShape>
-                           </property>
-                           <property name="layoutDirection">
-                            <enum>Qt::LeftToRight</enum>
-                           </property>
-                           <property name="styleSheet">
-                            <string notr="true">background-image: url(:/icons/images/icons/cil-envelope-open.png);</string>
-                           </property>
-                           <property name="text">
-                            <string>Message</string>
-                           </property>
-                          </widget>
-                         </item>
-                         <item>
-                          <widget class="QPushButton" name="btn_print">
-                           <property name="sizePolicy">
-                            <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-                             <horstretch>0</horstretch>
-                             <verstretch>0</verstretch>
-                            </sizepolicy>
-                           </property>
-                           <property name="minimumSize">
-                            <size>
-                             <width>0</width>
-                             <height>45</height>
-                            </size>
-                           </property>
-                           <property name="font">
-                            <font>
-                             <family>Segoe UI</family>
-                             <pointsize>10</pointsize>
-                             <weight>50</weight>
-                             <italic>false</italic>
-                             <bold>false</bold>
-                            </font>
-                           </property>
-                           <property name="cursor">
-                            <cursorShape>PointingHandCursor</cursorShape>
-                           </property>
-                           <property name="layoutDirection">
-                            <enum>Qt::LeftToRight</enum>
-                           </property>
-                           <property name="styleSheet">
-                            <string notr="true">background-image: url(:/icons/images/icons/cil-print.png);</string>
-                           </property>
-                           <property name="text">
-                            <string>Print</string>
-                           </property>
-                          </widget>
-                         </item>
-                         <item>
-                          <widget class="QPushButton" name="btn_logout">
-                           <property name="sizePolicy">
-                            <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-                             <horstretch>0</horstretch>
-                             <verstretch>0</verstretch>
-                            </sizepolicy>
-                           </property>
-                           <property name="minimumSize">
-                            <size>
-                             <width>0</width>
-                             <height>45</height>
-                            </size>
-                           </property>
-                           <property name="font">
-                            <font>
-                             <family>Segoe UI</family>
-                             <pointsize>10</pointsize>
-                             <weight>50</weight>
-                             <italic>false</italic>
-                             <bold>false</bold>
-                            </font>
-                           </property>
-                           <property name="cursor">
-                            <cursorShape>PointingHandCursor</cursorShape>
-                           </property>
-                           <property name="layoutDirection">
-                            <enum>Qt::LeftToRight</enum>
-                           </property>
-                           <property name="styleSheet">
-                            <string notr="true">background-image: url(:/icons/images/icons/cil-account-logout.png);</string>
-                           </property>
-                           <property name="text">
-                            <string>Logout</string>
-                           </property>
-                          </widget>
-                         </item>
                         </layout>
                        </widget>
                       </item>
@@ -2533,7 +2358,7 @@ background-repeat: no-repeat;</string>
                 <item>
                  <widget class="QLabel" name="version">
                   <property name="text">
-                   <string>v1.0.0</string>
+                   <string>v1.0.1</string>
                   </property>
                   <property name="alignment">
                    <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -2578,7 +2403,7 @@ background-repeat: no-repeat;</string>
   </widget>
  </widget>
  <resources>
-  <include location="resources.qrc"/>
+  <include location="resources.qrc" />
  </resources>
- <connections/>
+ <connections />
 </ui>
