@@ -1,3 +1,3 @@
-# Python 3.9 or newer
-discord.py>=2.3,<3
-python-dotenv>=1,<2
+# Python 3.11 or newer
+discord.py>=2.7.1,<3
+python-dotenv>=1.2.5,<2

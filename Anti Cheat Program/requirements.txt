@@ -1,11 +1,11 @@
-# Program (Windows only, Python 3.9 or newer)
-PySide6>=6.8,<7
-Pillow>=10,<13
-psutil>=5.9,<8
-pynput>=1.7.6,<2
-requests>=2.31,<3
-WMI>=1.5,<2
-pywin32>=306
+# Program (Windows only, Python 3.11 or newer)
+PySide6>=6.12.1,<7
+Pillow>=13,<14
+psutil>=7.2.2,<8
+pynput>=1.8.2,<2
+requests>=2.34.2,<3
+WMI>=1.5.1,<2
+pywin32>=312
 
 # Only needed to build the .exe with setup.py
-cx_Freeze>=7,<9
+cx_Freeze>=8.8,<9

@@ -23,7 +23,7 @@ BIG THANKS to Wanderson for the free to use ui components (https://www.youtube.c
 
 # Setup
 ## Program
-The program only works on Windows and needs Python 3.9 or newer.
+The program only works on Windows and needs Python 3.11 or newer.
 ```
 cd "Anti Cheat Program"
 python -m venv venv
