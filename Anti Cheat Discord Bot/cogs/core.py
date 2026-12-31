@@ -1,82 +1,176 @@
-import base64, secrets, string
+import base64
+import secrets
+import string
+
 import discord
 from discord.ext import commands
 from discord.utils import get
 
-CATEGORY_NAME = 'versa anti cheat'
+CATEGORY_NAME = "versa anti cheat"
+ROLE_NAME = "Versa"
+
+EMBED_TITLE = "Versa Anti Cheat"
 EMBED_COLOR = 16711758
+DOWNLOAD_URL = "https://www.mediafire.com/file/75oymy90sydmipy/Versa_Anti_Cheat.zip/file"
 
-# // Discord changes the name of new channels and users can rename themselves, so
-# // the user's id is kept in the channel topic to find the channel again
+WEBHOOK_ID_CHARACTERS = string.ascii_uppercase + string.digits
+WEBHOOK_ID_LENGTH = 3
+
+# Discord's error code for a channel that can't have any more webhooks
+TOO_MANY_WEBHOOKS = 30007
+
+
+# HELPERS
+# ///////////////////////////////////////////////////////////////
 def find_channel(channels, user_id: int):
-    return next((c for c in channels if c.topic and c.topic.endswith(f'({user_id})')), None)
+    """
+    Discord changes the name of new channels and users can rename themselves, so
+    the user's id is kept in the channel topic to find the channel again.
+    """
+    for channel in channels:
+        if channel.topic and channel.topic.endswith(f"({user_id})"):
+            return channel
 
-# // A VAC key is the base64 encoded webhook url
+    return None
+
+
 def create_vac_key(webhook_url: str):
-    return base64.b64encode(webhook_url.encode('ascii')).decode('ascii')
+    """A VAC key is the base64 encoded webhook url"""
+    return base64.b64encode(webhook_url.encode("ascii")).decode("ascii")
 
+
+def create_webhook_name():
+    characters = [secrets.choice(WEBHOOK_ID_CHARACTERS) for _ in range(WEBHOOK_ID_LENGTH)]
+    webhook_id = "".join(characters)
+
+    return f"Versa-{webhook_id}"
+
+
+# EMBEDS
+# ///////////////////////////////////////////////////////////////
+def create_embed(author: discord.Member, title: str, url: str | None = None):
+    embed = discord.Embed(
+        title=title,
+        url=url,
+        color=EMBED_COLOR,
+        timestamp=discord.utils.utcnow(),
+    )
+    embed.set_footer(icon_url=author.display_avatar.url, text=str(author))
+
+    return embed
+
+
+def create_channel_embed(author, channel, webhook: discord.Webhook, vac_key: str):
+    created_at = discord.utils.utcnow().strftime("%A %d %B %Y")
+
+    embed = create_embed(author, EMBED_TITLE)
+    embed.add_field(name="Webhook Name", value=webhook.name)
+    embed.add_field(name="Webhook Created", value=created_at)
+    embed.add_field(name="Webhook Channel", value=f"#{channel.name}")
+    embed.add_field(name="Webhook URL", value=webhook.url)
+    embed.add_field(name="VAC Key", value=vac_key)
+
+    return embed
+
+
+def create_user_embed(author, webhook: discord.Webhook, vac_key: str):
+    embed = create_embed(author, f"{EMBED_TITLE} [{webhook.name}]", DOWNLOAD_URL)
+    embed.add_field(name="VAC Key", value=vac_key)
+
+    return embed
+
+
+# SERVER SETUP
+# ///////////////////////////////////////////////////////////////
+async def get_role(guild: discord.Guild):
+    role = get(guild.roles, name=ROLE_NAME)
+
+    if role is None:
+        role = await guild.create_role(name=ROLE_NAME)
+
+    return role
+
+
+async def get_category(guild: discord.Guild):
+    """Get the category, or create a new one that only the Versa role can see"""
+    category = get(guild.categories, name=CATEGORY_NAME)
+
+    if category is not None:
+        return category
+
+    role = await get_role(guild)
+    hidden = discord.PermissionOverwrite(send_messages=False, read_messages=False)
+    visible = discord.PermissionOverwrite(send_messages=True, read_messages=True)
+    manage = discord.PermissionOverwrite(
+        send_messages=True,
+        read_messages=True,
+        manage_webhooks=True,
+    )
+
+    overwrites = {
+        guild.default_role: hidden,
+        role: visible,
+        guild.me: manage,
+    }
+    return await guild.create_category(CATEGORY_NAME, overwrites=overwrites)
+
+
+async def get_channel(guild: discord.Guild, user: discord.Member):
+    """Get the user's channel, or create a new one"""
+    category = await get_category(guild)
+    channel = find_channel(category.text_channels, user.id)
+
+    if channel is not None:
+        return channel
+
+    topic = f"Anti cheat logs of {user} ({user.id})"
+    return await guild.create_text_channel(str(user), category=category, topic=topic)
+
+
+# COMMANDS
+# ///////////////////////////////////////////////////////////////
 class Versa(commands.Cog):
     def __init__(self, client):
         self.client = client
 
-    # // Function to send vac embed to channel
-    async def send_channel_embed(self, ctx: commands.Context, channel, webhook: discord.Webhook, vac_key: str):
-        embed = discord.Embed(title="Versa Anti Cheat", color=EMBED_COLOR, timestamp=discord.utils.utcnow())
-        embed.add_field(name="Webhook Name", value=str(webhook.name))
-        embed.add_field(name="Webhook Created", value=discord.utils.utcnow().strftime('%A %d %B %Y'))
-        embed.add_field(name="Webhook Channel", value=f"#{channel.name}")
-        embed.add_field(name="Webhook URL", value=str(webhook.url))
-        embed.add_field(name="VAC Key", value=vac_key)
-        embed.set_footer(icon_url=ctx.author.display_avatar.url, text=str(ctx.author))
-        await channel.send(embed=embed)
+    async def get_key_owner(self, ctx: commands.Context, member: str):
+        """Staff can create a key for someone else"""
+        is_staff = ctx.author.guild_permissions.manage_webhooks
 
-    # // Function to send vac embed to user
-    async def send_user_embed(self, ctx: commands.Context, user: discord.Member, webhook: discord.Webhook, vac_key: str):
-        embed = discord.Embed(title=f"Versa Anti Cheat [{webhook.name}]", url='https://www.mediafire.com/file/75oymy90sydmipy/Versa_Anti_Cheat.zip/file', color=EMBED_COLOR, timestamp=discord.utils.utcnow())
-        embed.add_field(name="VAC Key", value=vac_key)
-        embed.set_footer(icon_url=ctx.author.display_avatar.url, text=str(ctx.author))
-        await user.send(embed=embed)
+        if member and is_staff:
+            return await commands.MemberConverter().convert(ctx, member)
 
-    # // Get the category, or create a new one that only the Versa role can see
-    async def get_category(self, guild: discord.Guild):
-        category = get(guild.categories, name=CATEGORY_NAME)
-        if category:
-            return category
-        role = get(guild.roles, name='Versa') or await guild.create_role(name='Versa')
-        return await guild.create_category(CATEGORY_NAME, overwrites={
-            guild.default_role: discord.PermissionOverwrite(send_messages=False, read_messages=False),
-            role: discord.PermissionOverwrite(send_messages=True, read_messages=True),
-            guild.me: discord.PermissionOverwrite(send_messages=True, read_messages=True, manage_webhooks=True)
-        })
+        return ctx.author
 
-    # // Function to get a vac key. Staff can create a key for someone else
+    async def create_webhook(self, ctx: commands.Context, channel):
+        """Returns None if the channel can't have any more webhooks"""
+        try:
+            return await channel.create_webhook(name=create_webhook_name())
+        except discord.HTTPException as err:
+            if err.code != TOO_MANY_WEBHOOKS:
+                raise
+
+        await ctx.send(f"#{channel.name} has too many webhooks, delete the old ones first")
+        return None
+
     @commands.command()
     @commands.guild_only()
-    async def key(self, ctx: commands.Context, *, member: str = ''):
-        user = ctx.author
-        if member and ctx.author.guild_permissions.manage_webhooks:
-            user = await commands.MemberConverter().convert(ctx, member)
+    async def key(self, ctx: commands.Context, *, member: str = ""):
+        """Create a vac key"""
+        user = await self.get_key_owner(ctx, member)
+        channel = await get_channel(ctx.guild, user)
+        webhook = await self.create_webhook(ctx, channel)
 
-        # // Get Channel / Create new and create a new webhook
-        category = await self.get_category(ctx.guild)
-        channel = find_channel(category.text_channels, user.id)
-        if not channel:
-            channel = await ctx.guild.create_text_channel(str(user), category=category, topic=f'Anti cheat logs of {user} ({user.id})')
-        webhook_id = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(3))
-        try:
-            webhook = await channel.create_webhook(name=f"Versa-{webhook_id}")
-        except discord.HTTPException as err:
-            if err.code != 30007:  # // The channel has the most webhooks that Discord allows
-                raise
-            return await ctx.send(f'#{channel.name} has too many webhooks, delete the old ones first')
+        if webhook is None:
+            return
 
-        # // Create the vac key and send the embed to the channel
         vac_key = create_vac_key(webhook.url)
-        await self.send_channel_embed(ctx, channel, webhook, vac_key)
+        await channel.send(embed=create_channel_embed(ctx.author, channel, webhook, vac_key))
+
         try:
-            await self.send_user_embed(ctx, user, webhook, vac_key)
+            await user.send(embed=create_user_embed(ctx.author, webhook, vac_key))
         except discord.Forbidden:
-            await ctx.send(f'I could not send a DM to {user}. The VAC key is in #{channel.name}')
+            await ctx.send(f"I could not send a DM to {user}. The VAC key is in #{channel.name}")
 
 
 async def setup(client):
