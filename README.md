@@ -56,6 +56,12 @@ python -m unittest discover -s tests
 ```
 On Linux, only PySide6, Pillow, psutil and requests are needed for the program's tests.
 
+The code style is checked with [ruff](https://docs.astral.sh/ruff/), its settings are in pyproject.toml:
+```
+ruff check .
+ruff format .
+```
+
 # License
 MIT License
 
